@@ -792,7 +792,8 @@
     .legend-box.l0 { background: rgba(137, 170, 230, 0.05); border: 1px solid rgba(137, 170, 230, 0.16); }
     .legend-box.l1 { background: rgba(54, 133, 181, 0.28); border: 1px solid rgba(137, 170, 230, 0.42); }
     .legend-box.l2 { background: rgba(4, 113, 166, 0.58); border: 1px solid rgba(137, 170, 230, 0.68); }
-    .legend-box.l3 { background: linear-gradient(135deg, var(--pace-red) 0%, #8f1023 100%); border: 1px solid #ff94a1; box-shadow: 0 0 8px var(--pace-red-glow); }
+    .legend-box.l3 { background: linear-gradient(135deg, #d97706 0%, #92400e 100%); border: 1px solid rgba(251, 191, 36, 0.65); box-shadow: 0 0 8px rgba(217, 119, 6, 0.3); }
+    .legend-box.l4 { background: linear-gradient(135deg, var(--pace-red) 0%, #8f1023 100%); border: 1px solid #ff94a1; box-shadow: 0 0 8px var(--pace-red-glow); }
 
     .heatmap-weeks-container {
       display: flex;
@@ -903,13 +904,24 @@
     }
 
     .heatmap-day-cell.heat-3 {
+      background: linear-gradient(135deg, #d97706 0%, #92400e 100%);
+      border: 1px solid rgba(251, 191, 36, 0.58);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(217, 119, 6, 0.28);
+    }
+
+    .heatmap-day-cell.heat-3:hover {
+      filter: brightness(1.12);
+    }
+
+    .heatmap-day-cell.heat-4 {
       background: linear-gradient(135deg, var(--pace-red) 0%, #8f1023 100%);
       border: 1px solid rgba(255, 148, 161, 0.58);
       color: #ffffff;
       box-shadow: 0 4px 16px var(--pace-red-glow);
     }
 
-    .heatmap-day-cell.heat-3:hover {
+    .heatmap-day-cell.heat-4:hover {
       filter: brightness(1.12);
     }
 
@@ -3708,7 +3720,8 @@
             <span class="legend-box l0" title="0 tasks"></span>
             <span class="legend-box l1" title="1-2 tasks"></span>
             <span class="legend-box l2" title="3-4 tasks"></span>
-            <span class="legend-box l3" title="5+ tasks"></span>
+            <span class="legend-box l3" title="5-6 tasks"></span>
+            <span class="legend-box l4" title="7+ tasks"></span>
           </div>
           <span>High</span>
         </div>
@@ -6330,7 +6343,8 @@
 
           // Density is strictly driven by open (uncompleted) tasks
           let heatLevel = 'heat-0';
-          if (openCount >= 5) heatLevel = 'heat-3';
+          if (openCount >= 7) heatLevel = 'heat-4';
+          else if (openCount >= 5) heatLevel = 'heat-3';
           else if (openCount >= 3) heatLevel = 'heat-2';
           else if (openCount >= 1) heatLevel = 'heat-1';
 
