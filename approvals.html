@@ -527,6 +527,17 @@
         </button>
       </div>
 
+      <div id="bulk-bar" class="hidden" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;padding:10px 16px;background:rgba(7,38,58,0.65);border:1px solid var(--nx-border-strong);border-radius:var(--radius-md);flex-wrap:wrap;">
+        <label style="display:flex;align-items:center;gap:8px;font-size:0.84rem;font-weight:600;cursor:pointer;">
+          <input type="checkbox" id="select-all-cb" onchange="toggleSelectAll(this.checked)" style="width:16px;height:16px;accent-color:#38bdf8;cursor:pointer;" />
+          <span>Select All (<span id="selected-count">0</span> selected)</span>
+        </label>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button type="button" class="btn-dismiss" id="btn-bulk-dismiss" onclick="bulkDismiss()" disabled>Dismiss Selected</button>
+          <button type="button" class="btn-approve" id="btn-bulk-approve" onclick="bulkApprove()" disabled>Approve Selected</button>
+        </div>
+      </div>
+
       <section id="cards-container" class="cards-stack">
         <div class="empty-state">Loading email candidates…</div>
       </section>
@@ -567,6 +578,7 @@
     let isViewOnly = false;
     let currentTab = 'pending';
     let allItems = [];
+    const selectedIds = new Set();
 
     function hashPassword(str) {
       let h = 2166136261;
@@ -710,6 +722,7 @@
         hardDeadline: false,
         status: 'todo',
         sourceEmailId: id,
+        conversationId: item.conversationId || '',
         createdAt: new Date().toISOString()
       });
 
@@ -719,8 +732,60 @@
         approvedTitle: title,
         approvedAssignee: person
       });
+      selectedIds.delete(id);
 
       showToast('Added "' + title + '" to To Do!');
+    }
+
+    function toggleCardSelect(id, checked) {
+      if (checked) selectedIds.add(id);
+      else selectedIds.delete(id);
+      updateBulkBar();
+    }
+
+    function toggleSelectAll(checked) {
+      const pending = allItems.filter(x => (x.status || 'pending') === 'pending');
+      if (checked) {
+        pending.forEach(x => selectedIds.add(x.id));
+      } else {
+        selectedIds.clear();
+      }
+      render();
+    }
+
+    function updateBulkBar() {
+      const bar = document.getElementById('bulk-bar');
+      const pending = allItems.filter(x => (x.status || 'pending') === 'pending');
+      if (!bar) return;
+      if (currentTab !== 'pending' || pending.length === 0 || isViewOnly) {
+        bar.classList.add('hidden');
+        return;
+      }
+      bar.classList.remove('hidden');
+      const count = pending.filter(x => selectedIds.has(x.id)).length;
+      document.getElementById('selected-count').textContent = count;
+      document.getElementById('select-all-cb').checked = (count > 0 && count === pending.length);
+      document.getElementById('btn-bulk-dismiss').disabled = (count === 0);
+      document.getElementById('btn-bulk-approve').disabled = (count === 0);
+    }
+
+    function bulkDismiss() {
+      if (isViewOnly || selectedIds.size === 0) return;
+      const ids = Array.from(selectedIds);
+      const nowIso = new Date().toISOString();
+      ids.forEach(id => {
+        pendingRef.child(id).update({ status: 'dismissed', reviewedAt: nowIso });
+      });
+      selectedIds.clear();
+      showToast('Dismissed ' + ids.length + ' email(s).');
+    }
+
+    function bulkApprove() {
+      if (isViewOnly || selectedIds.size === 0) return;
+      const ids = Array.from(selectedIds);
+      ids.forEach(id => approveItem(id));
+      selectedIds.clear();
+      showToast('Approved ' + ids.length + ' task(s) to To Do!');
     }
 
     function dismissItem(id) {
@@ -752,6 +817,7 @@
 
       const list = currentTab === 'pending' ? pending : (currentTab === 'approved' ? approved : dismissed);
       const container = document.getElementById('cards-container');
+      updateBulkBar();
 
       if (list.length === 0) {
         container.innerHTML = `<div class="empty-state">No ${currentTab} email items right now.</div>`;
@@ -764,6 +830,7 @@
         const suggested = (item.suggestedAssignee || '').trim();
         const inTeam = TEAM_MEMBERS.includes(suggested);
         const recTime = item.receivedAt ? new Date(item.receivedAt).toLocaleString() : '';
+        const isChecked = selectedIds.has(item.id);
 
         const optionsHtml = [
           `<option value="">Select assignee…</option>`,
@@ -775,8 +842,10 @@
           <article class="email-card">
             <div class="email-card-top">
               <div class="email-badges">
+                ${(status === 'pending' && !isViewOnly) ? `<input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleCardSelect('${item.id}', this.checked)" style="width:16px;height:16px;accent-color:#38bdf8;cursor:pointer;" title="Select for bulk action" />` : ''}
                 <span class="badge badge-${status}">${status.toUpperCase()}</span>
                 ${item.matchReason ? `<span class="badge badge-reason">${esc(item.matchReason)}</span>` : ''}
+                ${item.detectedDateReason ? `<span class="badge badge-approved">${esc(item.detectedDateReason)}</span>` : ''}
               </div>
               <span class="email-time">${esc(recTime)}</span>
             </div>
