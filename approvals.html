@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Work Pulse — Email Approvals</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --pace-navy: #061826;
+      --pace-panel: #07263a;
+      --pace-ocean: #0471a6;
+      --pace-blue: #3685b5;
+      --pace-periwinkle: #89aae6;
+      --pace-red: #b9162e;
+      --pace-red-hover: #d41c37;
+      --pace-white: #ffffff;
+      --pace-dim-on-dark: #cbd9ef;
+      --nx-bg: #061826;
+      --nx-card: rgba(7, 38, 58, 0.58);
+      --nx-card-elevated: #08273b;
+      --nx-border: rgba(137, 170, 230, 0.22);
+      --nx-border-strong: rgba(137, 170, 230, 0.42);
+      --nx-text: #ffffff;
+      --nx-muted: #bacde4;
+      --nx-faint: rgba(203, 217, 239, 0.5);
+      --nx-emerald: #34d399;
+      --nx-emerald-bg: rgba(16, 185, 129, 0.14);
+      --nx-emerald-border: rgba(52, 211, 153, 0.35);
+      --nx-amber: #fbbf24;
+      --nx-amber-bg: rgba(245, 158, 11, 0.14);
+      --nx-amber-border: rgba(245, 158, 11, 0.4);
+      --nx-rose: #ff94a1;
+      --nx-rose-bg: rgba(185, 22, 46, 0.2);
+      --nx-rose-border: rgba(185, 22, 46, 0.52);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(4, 113, 166, 0.24), transparent 42%),
+        radial-gradient(circle at 88% 12%, rgba(137, 170, 230, 0.14), transparent 36%),
+        var(--nx-bg);
+      color: var(--nx-text);
+      min-height: 100vh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Passcode Gate */
+    .lock-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .lock-card {
+      width: 100%;
+      max-width: 380px;
+      background: rgba(7, 38, 58, 0.78);
+      border: 1px solid var(--nx-border-strong);
+      border-radius: var(--radius-lg);
+      padding: 32px 28px;
+      backdrop-filter: blur(18px);
+      text-align: center;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+    }
+
+    .lock-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+
+    .lock-sub {
+      font-size: 0.84rem;
+      color: var(--nx-muted);
+      margin-bottom: 20px;
+    }
+
+    .lock-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--nx-border-strong);
+      background: rgba(6, 24, 38, 0.75);
+      color: #fff;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1rem;
+      text-align: center;
+      letter-spacing: 0.2em;
+      margin-bottom: 12px;
+      outline: none;
+    }
+
+    .lock-input:focus { border-color: var(--pace-periwinkle); }
+
+    .lock-btn {
+      width: 100%;
+      padding: 11px 16px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: linear-gradient(135deg, var(--pace-ocean), var(--pace-blue));
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .lock-error {
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: var(--nx-rose);
+      min-height: 18px;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 28px;
+      background: rgba(6, 24, 38, 0.82);
+      border-bottom: 1px solid var(--nx-border);
+      backdrop-filter: blur(16px);
+      flex-wrap: wrap;
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-logo-text {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #fff;
+    }
+
+    .page-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--nx-amber-bg);
+      border: 1px solid var(--nx-amber-border);
+      color: var(--nx-amber);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--nx-border-strong);
+      background: rgba(7, 38, 58, 0.65);
+      color: #fff;
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .btn-back:hover {
+      background: rgba(4, 113, 166, 0.35);
+      border-color: var(--pace-periwinkle);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 26px 22px 60px;
+    }
+
+    .intro-banner {
+      background: var(--nx-card);
+      border: 1px solid var(--nx-border);
+      border-radius: var(--radius-lg);
+      padding: 18px 22px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .intro-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .intro-sub {
+      font-size: 0.82rem;
+      color: var(--nx-muted);
+    }
+
+    .sync-meta {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      color: var(--pace-periwinkle);
+      background: rgba(6, 24, 38, 0.6);
+      border: 1px solid var(--nx-border);
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+    }
+
+    /* Tabs */
+    .tabs-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--nx-border);
+      background: rgba(7, 38, 58, 0.45);
+      color: var(--nx-muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .tab-btn:hover {
+      border-color: var(--nx-border-strong);
+      color: #fff;
+    }
+
+    .tab-btn.is-active {
+      background: rgba(4, 113, 166, 0.35);
+      border-color: var(--pace-periwinkle);
+      color: #fff;
+    }
+
+    .tab-count {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(6, 24, 38, 0.75);
+      color: var(--pace-periwinkle);
+    }
+
+    /* Approval Cards */
+    .cards-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .email-card {
+      background: var(--nx-card);
+      border: 1px solid var(--nx-border);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
+      backdrop-filter: blur(12px);
+      transition: border-color 0.15s;
+    }
+
+    .email-card:hover {
+      border-color: var(--nx-border-strong);
+    }
+
+    .email-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .email-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .badge-reason {
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.36);
+      color: #7dd3fc;
+    }
+
+    .badge-pending {
+      background: var(--nx-amber-bg);
+      border: 1px solid var(--nx-amber-border);
+      color: var(--nx-amber);
+    }
+
+    .badge-approved {
+      background: var(--nx-emerald-bg);
+      border: 1px solid var(--nx-emerald-border);
+      color: var(--nx-emerald);
+    }
+
+    .badge-dismissed {
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: #cbd5e1;
+    }
+
+    .email-time {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      color: var(--nx-faint);
+    }
+
+    .email-meta-line {
+      font-size: 0.78rem;
+      color: var(--nx-muted);
+      margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .email-meta-line strong {
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 2fr 1.2fr 0.9fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 820px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--pace-periwinkle);
+      margin-bottom: 5px;
+    }
+
+    .nx-input, .nx-select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--nx-border-strong);
+      background: rgba(6, 24, 38, 0.75);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.85rem;
+      outline: none;
+    }
+
+    .nx-input:focus, .nx-select:focus {
+      border-color: var(--pace-periwinkle);
+    }
+
+    .snippet-box {
+      background: rgba(6, 24, 38, 0.55);
+      border: 1px solid var(--nx-border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 0.8rem;
+      color: var(--pace-dim-on-dark);
+      white-space: pre-wrap;
+      max-height: 110px;
+      overflow-y: auto;
+      margin-bottom: 14px;
+    }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-approve {
+      padding: 9px 16px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: filter 0.15s;
+    }
+
+    .btn-approve:hover { filter: brightness(1.1); }
+
+    .btn-dismiss {
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--nx-rose-border);
+      background: var(--nx-rose-bg);
+      color: var(--nx-rose);
+      font-weight: 600;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: filter 0.15s;
+    }
+
+    .btn-dismiss:hover { filter: brightness(1.15); }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      background: var(--nx-card);
+      border: 1px dashed var(--nx-border-strong);
+      border-radius: var(--radius-lg);
+      color: var(--nx-muted);
+      font-size: 0.9rem;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: #08273b;
+      border: 1px solid var(--nx-emerald-border);
+      color: var(--nx-emerald);
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      font-weight: 600;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+      z-index: 100;
+    }
+  </style>
+</head>
+<body>
+  <div id="lock-screen" class="lock-screen">
+    <div class="lock-card">
+      <h1 class="lock-title">Work Pulse</h1>
+      <p class="lock-sub">Enter passcode to review email follow-up approvals</p>
+      <input type="password" id="passcode-input" class="lock-input" placeholder="••••" autocomplete="off" onkeydown="if(event.key==='Enter')attemptUnlock()" />
+      <button type="button" class="lock-btn" onclick="attemptUnlock()">Unlock</button>
+      <div id="lock-error" class="lock-error"></div>
+    </div>
+  </div>
+
+  <div id="app-shell" class="hidden">
+    <header class="topbar">
+      <div class="brand-left">
+        <span class="brand-logo-text">Work Pulse</span>
+        <span class="page-pill">Email Approvals</span>
+      </div>
+      <div class="topbar-actions">
+        <a href="index.html" class="btn-back">&larr; Back to Board</a>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="intro-banner">
+        <div>
+          <div class="intro-title">Karishma Follow-Up Candidates</div>
+          <div class="intro-sub">Daily scan of <strong>hayden.pereira@ihcltata.com</strong> (today &amp; yesterday). Review, adjust assignee or due date if needed, and approve to add to your To Do lane.</div>
+        </div>
+        <div class="sync-meta" id="last-sync-label">Last scan: Checking…</div>
+      </section>
+
+      <div class="tabs-bar">
+        <button type="button" class="tab-btn is-active" data-tab="pending" onclick="setTab('pending')">
+          Pending Approval <span class="tab-count" id="tab-count-pending">0</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="approved" onclick="setTab('approved')">
+          Approved <span class="tab-count" id="tab-count-approved">0</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="dismissed" onclick="setTab('dismissed')">
+          Dismissed <span class="tab-count" id="tab-count-dismissed">0</span>
+        </button>
+      </div>
+
+      <section id="cards-container" class="cards-stack">
+        <div class="empty-state">Loading email candidates…</div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const PASS_HASH = '2a5afdea';
+    const VIEW_PASS_HASH = 'b5edd2d5';
+    const SESSION_KEY = 'workpulse_unlocked';
+    const ROLE_SESSION_KEY = 'workpulse_role';
+
+    const TEAM_MEMBERS = [
+      'Karishma Singh', 'Sukriti Murarka', 'Vijendra Singh', 'Sujith AP',
+      'Pradeep Karnataki', 'Vinita Roche', 'Prakash Adimulam', 'Shruti',
+      'Nikita', 'Sandeep Gaikwad', 'Hayden Pereira', 'Manasi Bidikar',
+      'Anit', 'Saad Kazi', 'Shreya Bose', 'Kiran Wanhere', 'Shreya Nair',
+      'Maithali', 'Hashim Omer', 'Divya Singh', 'Suchita'
+    ];
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB6n_Q4AfuJNqLqa6on7fSFglWNBggALNc",
+      authDomain: "task-tracker-c83ed.firebaseapp.com",
+      databaseURL: "https://task-tracker-c83ed-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "task-tracker-c83ed",
+      storageBucket: "task-tracker-c83ed.firebasestorage.app",
+      messagingSenderId: "896706293913",
+      appId: "1:896706293913:web:61d483ad63f510cf0c4808"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const tasksRef = db.ref('tasks');
+    const pendingRef = db.ref('pendingEmailTasks');
+    const syncMetaRef = db.ref('emailSyncMeta');
+
+    let isViewOnly = false;
+    let currentTab = 'pending';
+    let allItems = [];
+
+    function hashPassword(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0).toString(16).padStart(8, '0');
+    }
+
+    function getPasscodeRole(code) {
+      const h = hashPassword(String(code || '').trim());
+      if (h === PASS_HASH) return 'full';
+      if (h === VIEW_PASS_HASH) return 'view';
+      return null;
+    }
+
+    function getSessionRole() {
+      try {
+        const token = sessionStorage.getItem(SESSION_KEY);
+        if (token === PASS_HASH) return 'full';
+        if (token === VIEW_PASS_HASH) return 'view';
+      } catch (e) {}
+      return null;
+    }
+
+    function attemptUnlock() {
+      const val = document.getElementById('passcode-input').value;
+      const role = getPasscodeRole(val);
+      if (!role) {
+        document.getElementById('lock-error').textContent = 'Incorrect passcode';
+        return;
+      }
+      try {
+        sessionStorage.setItem(SESSION_KEY, role === 'view' ? VIEW_PASS_HASH : PASS_HASH);
+        sessionStorage.setItem(ROLE_SESSION_KEY, role);
+      } catch (e) {}
+      startApp(role);
+    }
+
+    function startApp(role) {
+      isViewOnly = (role === 'view');
+      document.getElementById('lock-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+
+      syncMetaRef.on('value', snap => {
+        const meta = snap.val();
+        const el = document.getElementById('last-sync-label');
+        if (meta && meta.lastRunAt) {
+          const d = new Date(meta.lastRunAt);
+          el.textContent = 'Last scan: ' + (isNaN(d) ? meta.lastRunAt : d.toLocaleString());
+        } else {
+          el.textContent = 'Last scan: Not run yet';
+        }
+      });
+
+      pendingRef.on('value', snap => {
+        const val = snap.val() || {};
+        allItems = Object.entries(val).map(([id, item]) => ({ id, ...item }));
+        allItems.sort((a, b) => (b.receivedAt || '').localeCompare(a.receivedAt || ''));
+        render();
+      });
+    }
+
+    function esc(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getTodayIso() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function setTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('is-active', btn.dataset.tab === tab);
+      });
+      render();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
+    }
+
+    function onAssigneeSelectChange(id) {
+      const sel = document.getElementById('assignee-sel-' + id);
+      const custom = document.getElementById('assignee-custom-' + id);
+      if (!sel || !custom) return;
+      if (sel.value === '__other__') {
+        custom.classList.remove('hidden');
+        custom.focus();
+      } else {
+        custom.classList.add('hidden');
+      }
+    }
+
+    function approveItem(id) {
+      if (isViewOnly) return;
+      const item = allItems.find(x => x.id === id);
+      if (!item) return;
+
+      const titleEl = document.getElementById('title-' + id);
+      const selEl = document.getElementById('assignee-sel-' + id);
+      const customEl = document.getElementById('assignee-custom-' + id);
+      const dateEl = document.getElementById('date-' + id);
+
+      const title = (titleEl ? titleEl.value.trim() : '') || item.subject || 'Follow-up Task';
+      let person = selEl ? selEl.value : '';
+      if (person === '__other__') {
+        person = customEl ? customEl.value.trim() : '';
+      }
+      if (!person) person = item.suggestedAssignee || 'Hayden Pereira';
+      const date = (dateEl && dateEl.value) ? dateEl.value : getTodayIso();
+
+      const descParts = [];
+      if (item.matchReason) descParts.push(item.matchReason);
+      if (item.to) descParts.push('To: ' + item.to);
+      if (item.bodySnippet) descParts.push('\n' + item.bodySnippet.slice(0, 400));
+
+      tasksRef.push({
+        title,
+        person,
+        secondaryPerson: '',
+        date,
+        description: descParts.join(' | '),
+        followup: '',
+        followupDescription: '',
+        vpFollowup: false,
+        hardDeadline: false,
+        status: 'todo',
+        sourceEmailId: id,
+        createdAt: new Date().toISOString()
+      });
+
+      pendingRef.child(id).update({
+        status: 'approved',
+        reviewedAt: new Date().toISOString(),
+        approvedTitle: title,
+        approvedAssignee: person
+      });
+
+      showToast('Added "' + title + '" to To Do!');
+    }
+
+    function dismissItem(id) {
+      if (isViewOnly) return;
+      pendingRef.child(id).update({
+        status: 'dismissed',
+        reviewedAt: new Date().toISOString()
+      });
+      showToast('Dismissed email suggestion.');
+    }
+
+    function restoreItem(id) {
+      if (isViewOnly) return;
+      pendingRef.child(id).update({
+        status: 'pending',
+        reviewedAt: null
+      });
+      showToast('Moved back to Pending Approval.');
+    }
+
+    function render() {
+      const pending = allItems.filter(x => (x.status || 'pending') === 'pending');
+      const approved = allItems.filter(x => x.status === 'approved');
+      const dismissed = allItems.filter(x => x.status === 'dismissed');
+
+      document.getElementById('tab-count-pending').textContent = pending.length;
+      document.getElementById('tab-count-approved').textContent = approved.length;
+      document.getElementById('tab-count-dismissed').textContent = dismissed.length;
+
+      const list = currentTab === 'pending' ? pending : (currentTab === 'approved' ? approved : dismissed);
+      const container = document.getElementById('cards-container');
+
+      if (list.length === 0) {
+        container.innerHTML = `<div class="empty-state">No ${currentTab} email items right now.</div>`;
+        return;
+      }
+
+      const todayIso = getTodayIso();
+      container.innerHTML = list.map(item => {
+        const status = item.status || 'pending';
+        const suggested = (item.suggestedAssignee || '').trim();
+        const inTeam = TEAM_MEMBERS.includes(suggested);
+        const recTime = item.receivedAt ? new Date(item.receivedAt).toLocaleString() : '';
+
+        const optionsHtml = [
+          `<option value="">Select assignee…</option>`,
+          ...TEAM_MEMBERS.map(m => `<option value="${esc(m)}" ${m === suggested ? 'selected' : ''}>${esc(m)}</option>`),
+          `<option value="__other__" ${(!inTeam && suggested) ? 'selected' : ''}>Other (custom)…</option>`
+        ].join('');
+
+        return `
+          <article class="email-card">
+            <div class="email-card-top">
+              <div class="email-badges">
+                <span class="badge badge-${status}">${status.toUpperCase()}</span>
+                ${item.matchReason ? `<span class="badge badge-reason">${esc(item.matchReason)}</span>` : ''}
+              </div>
+              <span class="email-time">${esc(recTime)}</span>
+            </div>
+
+            <div class="email-meta-line">
+              <span><strong>From:</strong> ${esc(item.sender || 'Karishma Singh')}</span>
+              ${item.to ? `<span><strong>To:</strong> ${esc(item.to)}</span>` : ''}
+              ${item.cc ? `<span><strong>CC:</strong> ${esc(item.cc)}</span>` : ''}
+            </div>
+
+            ${status === 'pending' ? `
+              <div class="form-grid">
+                <div>
+                  <label class="field-label" for="title-${item.id}">Task Title (Email Subject)</label>
+                  <input id="title-${item.id}" class="nx-input" type="text" value="${esc(item.subject)}" ${isViewOnly ? 'disabled' : ''} />
+                </div>
+                <div>
+                  <label class="field-label" for="assignee-sel-${item.id}">Primary Follow-Up Assignee</label>
+                  <select id="assignee-sel-${item.id}" class="nx-select" onchange="onAssigneeSelectChange('${item.id}')" ${isViewOnly ? 'disabled' : ''}>
+                    ${optionsHtml}
+                  </select>
+                  <input id="assignee-custom-${item.id}" class="nx-input ${(!inTeam && suggested) ? '' : 'hidden'}" style="margin-top:6px;" type="text" placeholder="Enter assignee name" value="${(!inTeam && suggested) ? esc(suggested) : ''}" ${isViewOnly ? 'disabled' : ''} />
+                </div>
+                <div>
+                  <label class="field-label" for="date-${item.id}">Due Date</label>
+                  <input id="date-${item.id}" class="nx-input" type="date" value="${esc(item.suggestedDate || todayIso)}" ${isViewOnly ? 'disabled' : ''} />
+                </div>
+              </div>
+            ` : `
+              <div style="margin-bottom:10px;font-size:0.95rem;font-weight:700;">${esc(item.approvedTitle || item.subject)}</div>
+              ${item.approvedAssignee ? `<div class="email-meta-line"><span><strong>Assigned To:</strong> ${esc(item.approvedAssignee)}</span></div>` : ''}
+            `}
+
+            ${item.bodySnippet ? `<div class="snippet-box">${esc(item.bodySnippet)}</div>` : ''}
+
+            ${!isViewOnly ? `
+              <div class="card-actions">
+                ${status === 'pending' ? `
+                  <button type="button" class="btn-dismiss" onclick="dismissItem('${item.id}')">&times; Dismiss</button>
+                  <button type="button" class="btn-approve" onclick="approveItem('${item.id}')">&check; Approve &amp; Add to To Do</button>
+                ` : `
+                  <button type="button" class="btn-dismiss" onclick="restoreItem('${item.id}')">Move Back to Pending</button>
+                `}
+              </div>
+            ` : ''}
+          </article>
+        `;
+      }).join('');
+    }
+
+    const existingRole = getSessionRole();
+    if (existingRole) {
+      startApp(existingRole);
+    }
+  </script>
+</body>
+</html>
