@@ -1669,6 +1669,14 @@
       font-size: 0.68rem;
     }
 
+    .badge-reply {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.42);
+      color: #7dd3fc;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+    }
+
     .badge-person {
       background: rgba(137, 170, 230, 0.14);
       border-color: rgba(137, 170, 230, 0.3);
@@ -6594,6 +6602,9 @@
           const pendingBadgeHtml = pendingFb
             ? `<span class="nx-badge badge-v1-pending" title="Waiting on feedback / approval">&#9203; ${escapeHtml(vLabel)}${pendingFromText ? ' &middot; Waiting: ' + escapeHtml(pendingFromText) : ' &middot; Pending Feedback'}${waitAge ? ' (' + escapeHtml(waitAge) + ')' : ''}</span>`
             : '';
+          const replyBadgeHtml = (!isDone && t.lastReplyAt)
+            ? `<span class="nx-badge badge-reply" title="${escapeHtml((t.lastReplySnippet || 'Reply received') + ' (' + new Date(t.lastReplyAt).toLocaleString() + ')')}">&#128172; Reply: ${escapeHtml(t.lastReplyFrom || 'Assignee')}</span>`
+            : '';
 
           if (!isCardExpanded) {
             const collapsedDateBadge = isDone
@@ -6616,6 +6627,7 @@
                 <div class="meta-row">
                   ${renderAssigneeBadgesHtml(t.person, t.secondaryPerson, true)}
                   ${pendingBadgeHtml}
+                  ${replyBadgeHtml}
                   ${collapsedDateBadge}
                 </div>
               </article>
@@ -6987,6 +6999,7 @@
                 ${renderAssigneeBadgesHtml(t.person, t.secondaryPerson, false)}
 
                 ${pendingBadgeHtml}
+                ${replyBadgeHtml}
 
                 ${isDone ? `
                   <span class="nx-badge badge-completed" title="${escapeHtml(completionMeta.title)}">
