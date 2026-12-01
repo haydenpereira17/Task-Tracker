@@ -1677,6 +1677,135 @@
       font-size: 0.68rem;
     }
 
+    .badge-subtasks {
+      background: rgba(137, 170, 230, 0.12);
+      border-color: rgba(137, 170, 230, 0.34);
+      color: var(--pace-periwinkle);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+    }
+
+    .badge-subtasks.is-complete {
+      background: var(--nx-emerald-bg);
+      border-color: var(--nx-emerald-border);
+      color: var(--nx-emerald);
+    }
+
+    .subtasks-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: rgba(6, 24, 38, 0.42);
+      border: 1px solid rgba(137, 170, 230, 0.18);
+      border-radius: var(--radius-sm);
+    }
+
+    .subtasks-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--pace-periwinkle);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .subtasks-progress-track {
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(137, 170, 230, 0.14);
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .subtasks-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, var(--nx-emerald));
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    .subtask-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .subtask-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--pace-dim-on-dark);
+    }
+
+    .subtask-check {
+      width: 14px;
+      height: 14px;
+      accent-color: var(--nx-emerald);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .subtask-text {
+      flex: 1;
+      min-width: 0;
+      word-break: break-word;
+    }
+
+    .subtask-text.is-done {
+      text-decoration: line-through;
+      opacity: 0.55;
+    }
+
+    .subtask-del {
+      background: none;
+      border: none;
+      color: var(--nx-faint);
+      cursor: pointer;
+      font-size: 0.9rem;
+      line-height: 1;
+      padding: 0 4px;
+    }
+
+    .subtask-del:hover { color: var(--nx-rose); }
+
+    .subtask-add-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .subtask-add-input {
+      flex: 1;
+      min-width: 0;
+      padding: 6px 9px;
+      border-radius: 6px;
+      border: 1px solid rgba(137, 170, 230, 0.24);
+      background: rgba(6, 24, 38, 0.65);
+      color: #fff;
+      font-size: 0.78rem;
+      outline: none;
+    }
+
+    .subtask-add-input:focus { border-color: var(--pace-periwinkle); }
+
+    .subtask-add-btn {
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(137, 170, 230, 0.35);
+      background: rgba(4, 113, 166, 0.3);
+      color: #fff;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .subtask-add-btn:hover { background: rgba(4, 113, 166, 0.5); }
+
     .badge-person {
       background: rgba(137, 170, 230, 0.14);
       border-color: rgba(137, 170, 230, 0.3);
@@ -5611,6 +5740,43 @@
       }
     }
 
+    function getTaskSubtasks(task) {
+      if (!task || !task.subtasks) return [];
+      const raw = Array.isArray(task.subtasks) ? task.subtasks : Object.values(task.subtasks);
+      return raw.filter(s => s && typeof s.text === 'string');
+    }
+
+    function addSubtask(taskId) {
+      if (isViewOnly) return;
+      const input = document.getElementById('subtask-input-' + taskId);
+      if (!input) return;
+      const text = input.value.trim();
+      if (!text) return;
+      const task = allTasks.find(t => t.id === taskId);
+      const list = [...getTaskSubtasks(task)];
+      list.push({
+        id: 'st_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        text,
+        done: false
+      });
+      input.value = '';
+      tasksRef.child(taskId).update({ subtasks: list });
+    }
+
+    function toggleSubtask(taskId, subId) {
+      if (isViewOnly) return;
+      const task = allTasks.find(t => t.id === taskId);
+      const list = getTaskSubtasks(task).map(s => s.id === subId ? { ...s, done: !s.done } : s);
+      tasksRef.child(taskId).update({ subtasks: list });
+    }
+
+    function deleteSubtask(taskId, subId) {
+      if (isViewOnly) return;
+      const task = allTasks.find(t => t.id === taskId);
+      const list = getTaskSubtasks(task).filter(s => s.id !== subId);
+      tasksRef.child(taskId).update({ subtasks: list });
+    }
+
     function markFollowedUp(id) {
       if (isViewOnly) return;
       const task = allTasks.find(t => t.id === id);
@@ -6605,6 +6771,11 @@
           const replyBadgeHtml = (!isDone && t.lastReplyAt)
             ? `<span class="nx-badge badge-reply" title="${escapeHtml((t.lastReplySnippet || 'Reply received') + ' (' + new Date(t.lastReplyAt).toLocaleString() + ')')}">&#128172; Reply: ${escapeHtml(t.lastReplyFrom || 'Assignee')}</span>`
             : '';
+          const subtasks = getTaskSubtasks(t);
+          const subtasksDone = subtasks.filter(s => s.done).length;
+          const subtaskBadgeHtml = subtasks.length > 0
+            ? `<span class="nx-badge badge-subtasks ${subtasksDone === subtasks.length ? 'is-complete' : ''}" title="${subtasksDone} of ${subtasks.length} subtasks done">&#9745; ${subtasksDone}/${subtasks.length}</span>`
+            : '';
 
           if (!isCardExpanded) {
             const collapsedDateBadge = isDone
@@ -6628,6 +6799,7 @@
                   ${renderAssigneeBadgesHtml(t.person, t.secondaryPerson, true)}
                   ${pendingBadgeHtml}
                   ${replyBadgeHtml}
+                  ${subtaskBadgeHtml}
                   ${collapsedDateBadge}
                 </div>
               </article>
@@ -7039,6 +7211,35 @@
               </div>
 
               ${descMarkup}
+
+              ${(subtasks.length > 0 || !readOnly) ? `
+                <div class="subtasks-box">
+                  <div class="subtasks-head">
+                    <span>Checklist</span>
+                    <span>${subtasksDone}/${subtasks.length}</span>
+                  </div>
+                  ${subtasks.length > 0 ? `
+                    <div class="subtasks-progress-track">
+                      <div class="subtasks-progress-fill" style="width:${Math.round((subtasksDone / subtasks.length) * 100)}%;"></div>
+                    </div>
+                    <div class="subtask-list">
+                      ${subtasks.map(s => `
+                        <div class="subtask-row">
+                          <input type="checkbox" class="subtask-check" ${s.done ? 'checked' : ''} ${readOnly ? 'disabled' : `onchange="toggleSubtask('${t.id}','${s.id}')"`} />
+                          <span class="subtask-text ${s.done ? 'is-done' : ''}">${escapeHtml(s.text)}</span>
+                          ${readOnly ? '' : `<button type="button" class="subtask-del" onclick="deleteSubtask('${t.id}','${s.id}')" title="Remove item">&times;</button>`}
+                        </div>
+                      `).join('')}
+                    </div>
+                  ` : ''}
+                  ${readOnly ? '' : `
+                    <div class="subtask-add-row">
+                      <input type="text" id="subtask-input-${t.id}" class="subtask-add-input" placeholder="+ Add checklist item…" onkeydown="if(event.key==='Enter'){event.preventDefault();addSubtask('${t.id}')}" />
+                      <button type="button" class="subtask-add-btn" onclick="addSubtask('${t.id}')">Add</button>
+                    </div>
+                  `}
+                </div>
+              ` : ''}
 
               ${followupDockMarkup}
 
