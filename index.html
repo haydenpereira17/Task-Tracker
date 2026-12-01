@@ -47,6 +47,20 @@
     a { color: inherit; text-decoration: none; }
     .hidden { display: none !important; }
 
+    #pulse-wave-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .hero, .strip, .section, .cta-banner, footer {
+      position: relative;
+      z-index: 1;
+    }
+
     /* Navbar */
     .navbar {
       position: sticky;
@@ -679,6 +693,7 @@
   </style>
 </head>
 <body>
+  <canvas id="pulse-wave-canvas" aria-hidden="true"></canvas>
   <!-- Sticky Product Navbar -->
   <header class="navbar">
     <div class="nav-inner">
@@ -1021,6 +1036,66 @@
     if (getSessionRole()) {
       document.getElementById('top-login-label').textContent = 'Open Workspace';
     }
+
+    // Subtle Pace architectural silk waves in background
+    (function startPulseWaveCanvas() {
+      const canvas = document.getElementById('pulse-wave-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const state = { t: 0, mx: 0.5, my: 0.5 };
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { w, h };
+      }
+
+      let dims = resize();
+      window.addEventListener('resize', () => { dims = resize(); });
+      window.addEventListener('pointermove', e => {
+        if (window.innerWidth > 0 && window.innerHeight > 0) {
+          state.mx = e.clientX / window.innerWidth;
+          state.my = e.clientY / window.innerHeight;
+        }
+      });
+
+      const layers = [
+        { baseY: 0.54, amp: 32, freq: 0.0028, speed: 0.9, offset: 0, lw: 1.2, color: 'rgba(54, 133, 181, 0.22)' },
+        { baseY: 0.58, amp: 24, freq: 0.0036, speed: -0.7, offset: 1.4, lw: 1, color: 'rgba(137, 170, 230, 0.16)' },
+        { baseY: 0.51, amp: 18, freq: 0.0044, speed: 1.15, offset: 2.8, lw: 1, color: 'rgba(185, 22, 46, 0.18)' }
+      ];
+
+      function draw() {
+        const { w, h } = dims;
+        ctx.clearRect(0, 0, w, h);
+        state.t += 0.008;
+        const t = state.t;
+        const parallaxX = (state.mx - 0.5) * 40;
+        const parallaxY = (state.my - 0.5) * 24;
+
+        layers.forEach((layer, idx) => {
+          ctx.beginPath();
+          const yCenter = h * layer.baseY + parallaxY * (0.4 + idx * 0.2);
+          const phase = t * layer.speed + layer.offset;
+          for (let x = 0; x <= w; x += 12) {
+            const y = yCenter + Math.sin((x + parallaxX * (idx + 1) * 0.4) * layer.freq + phase) * layer.amp;
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = layer.color;
+          ctx.lineWidth = layer.lw;
+          ctx.stroke();
+        });
+
+        requestAnimationFrame(draw);
+      }
+      requestAnimationFrame(draw);
+    })();
   </script>
 </body>
 </html>
