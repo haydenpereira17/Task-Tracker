@@ -605,13 +605,70 @@
       return null;
     }
 
+    const FAILS_KEY = 'workpulse_login_fails';
+    const LOCK_UNTIL_KEY = 'workpulse_lock_until';
+    let lockTimer = null;
+
+    function getLockRemainingMs() {
+      try {
+        const until = parseInt(localStorage.getItem(LOCK_UNTIL_KEY) || '0', 10);
+        return Math.max(0, until - Date.now());
+      } catch (e) { return 0; }
+    }
+
+    function resetLockout() {
+      try {
+        localStorage.removeItem(FAILS_KEY);
+        localStorage.removeItem(LOCK_UNTIL_KEY);
+      } catch (e) {}
+      if (lockTimer) { clearInterval(lockTimer); lockTimer = null; }
+    }
+
+    function syncLockState() {
+      const input = document.getElementById('passcode-input');
+      const btn = document.querySelector('.lock-btn');
+      const err = document.getElementById('lock-error');
+      const rem = getLockRemainingMs();
+      if (rem > 0) {
+        const secs = Math.ceil(rem / 1000);
+        if (input) { input.disabled = true; input.value = ''; }
+        if (btn) btn.disabled = true;
+        if (err) err.textContent = `Too many incorrect attempts. Locked for ${secs}s.`;
+        if (!lockTimer) lockTimer = setInterval(syncLockState, 500);
+        return true;
+      }
+      if (lockTimer) {
+        clearInterval(lockTimer);
+        lockTimer = null;
+        if (err) err.textContent = '';
+      }
+      if (input) input.disabled = false;
+      if (btn) btn.disabled = false;
+      return false;
+    }
+
     function attemptUnlock() {
-      const val = document.getElementById('passcode-input').value;
-      const role = getPasscodeRole(val);
+      if (syncLockState()) return;
+      const input = document.getElementById('passcode-input');
+      const role = getPasscodeRole(input.value);
       if (!role) {
-        document.getElementById('lock-error').textContent = 'Incorrect passcode';
+        let fails = 0;
+        try { fails = parseInt(localStorage.getItem(FAILS_KEY) || '0', 10) + 1; } catch (e) { fails = 1; }
+        if (fails >= 3) {
+          try {
+            localStorage.setItem(LOCK_UNTIL_KEY, String(Date.now() + 60000));
+            localStorage.removeItem(FAILS_KEY);
+          } catch (e) {}
+          syncLockState();
+        } else {
+          try { localStorage.setItem(FAILS_KEY, String(fails)); } catch (e) {}
+          document.getElementById('lock-error').textContent = `Incorrect passcode. ${3 - fails} attempt${3 - fails === 1 ? '' : 's'} remaining.`;
+          input.value = '';
+          input.focus();
+        }
         return;
       }
+      resetLockout();
       try {
         sessionStorage.setItem(SESSION_KEY, role === 'view' ? VIEW_PASS_HASH : PASS_HASH);
         sessionStorage.setItem(ROLE_SESSION_KEY, role);
@@ -899,6 +956,8 @@
     const existingRole = getSessionRole();
     if (existingRole) {
       startApp(existingRole);
+    } else {
+      syncLockState();
     }
   </script>
 </body>
