@@ -3223,7 +3223,7 @@
     upperBody.add(armRGroup);
 
     if (!seated) {
-      if (cust) {
+      if (cust && cust.toolKind !== 'none') {
         if (cust.toolKind === 'duster') {
           const dStick = makeBox(0.06, 0.06, 0.45, 0x92400e);
           dStick.position.set(0, -0.02, -0.55);
@@ -6754,21 +6754,71 @@
       const root = new THREE.Group();
       root.add(rigParts.charRoot);
 
-      // Crimson VP folder carried in front of the runner
-      const folderGroup = new THREE.Group();
-      const folderMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(0.28, 0.045, 0.34),
-        new THREE.MeshLambertMaterial({ color: 0xb9162e })
+      // Rolling Mail / VP Folder Trolley pushed in front of the office boy
+      const trolleyGroup = new THREE.Group();
+      trolleyGroup.position.set(0, 0, 0.56);
+      const frameMat = new THREE.MeshLambertMaterial({ color: 0x64748b });
+      const trayMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+      const wheelMat = new THREE.MeshLambertMaterial({ color: 0x0f172a });
+
+      // 4 caster wheels
+      [[-0.22, 0.06, -0.20], [0.22, 0.06, -0.20], [-0.22, 0.06, 0.20], [0.22, 0.06, 0.20]].forEach(([wx, wy, wz]) => {
+        const w = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.08), wheelMat);
+        w.position.set(wx, wy, wz);
+        trolleyGroup.add(w);
+      });
+
+      // Lower & upper shelves
+      const lowTray = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.05, 0.46), trayMat);
+      lowTray.position.set(0, 0.16, 0);
+      const topTray = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.05, 0.46), trayMat);
+      topTray.position.set(0, 0.56, 0);
+      trolleyGroup.add(lowTray, topTray);
+
+      // Corner uprights & rear push handle
+      [[-0.23, 0.36, 0.20], [0.23, 0.36, 0.20]].forEach(([px, py, pz]) => {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.42, 0.04), frameMat);
+        post.position.set(px, py, pz);
+        trolleyGroup.add(post);
+      });
+      [[-0.23, 0.50, -0.20], [0.23, 0.50, -0.20]].forEach(([px, py, pz]) => {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.72, 0.04), frameMat);
+        post.position.set(px, py, pz);
+        trolleyGroup.add(post);
+      });
+      const handleBar = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.04, 0.05), frameMat);
+      handleBar.position.set(0, 0.85, -0.20);
+      trolleyGroup.add(handleBar);
+
+      // Base stack of office folders on lower tray
+      const baseFolder = new THREE.Mesh(
+        new THREE.BoxGeometry(0.32, 0.08, 0.28),
+        new THREE.MeshLambertMaterial({ color: 0x3685b5 })
       );
+      baseFolder.position.set(0, 0.22, 0);
+      trolleyGroup.add(baseFolder);
+
+      // Active crimson VP folders on the top shelf (visible when delivering from Karishma's office)
+      const folderGroup = new THREE.Group();
+      const vpColors = [0xb9162e, 0xd41c37, 0x991b1b];
+      for (let f = 0; f < 3; f++) {
+        const fMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(0.34, 0.045, 0.28),
+          new THREE.MeshLambertMaterial({ color: vpColors[f] })
+        );
+        fMesh.position.set((f - 1) * 0.02, 0.61 + f * 0.05, 0);
+        fMesh.rotation.y = (f - 1) * 0.08;
+        folderGroup.add(fMesh);
+      }
       const stripMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(0.18, 0.05, 0.08),
+        new THREE.BoxGeometry(0.20, 0.05, 0.07),
         new THREE.MeshLambertMaterial({ color: 0xfef2f2 })
       );
-      stripMesh.position.set(0, 0.005, 0.06);
-      folderGroup.add(folderMesh, stripMesh);
-      folderGroup.position.set(0, 0.68, 0.26);
+      stripMesh.position.set(0.02, 0.72, 0.04);
+      folderGroup.add(stripMesh);
       folderGroup.visible = false;
-      rigParts.upperBody.add(folderGroup);
+      trolleyGroup.add(folderGroup);
+      root.add(trolleyGroup);
 
       const nameTex = getNameplateTexture(spec.name, true, false, spec.badge);
       const nameMat = new THREE.SpriteMaterial({ map: nameTex, transparent: true, opacity: 0, depthWrite: false });
@@ -6842,9 +6892,9 @@
         }
         r.legL.rotation.x = 0;
         r.legR.rotation.x = 0;
-        r.upperBody.rotation.x = (r.mode === 'deliver') ? -0.12 : 0;
-        r.armLGroup.rotation.x = r.carryingFolder ? -0.55 : 0;
-        r.armRGroup.rotation.x = r.carryingFolder ? -0.55 : 0;
+        r.upperBody.rotation.x = (r.mode === 'deliver') ? -0.10 : 0;
+        r.armLGroup.rotation.x = -0.68;
+        r.armRGroup.rotation.x = -0.68;
         r.headGroup.rotation.y = Math.sin(ph * 2.0) * 0.2;
         r.rig.position.y = 0;
 
@@ -6902,8 +6952,8 @@
           const swing = Math.sin(walkT) * 0.5;
           r.legL.rotation.x = swing;
           r.legR.rotation.x = -swing;
-          r.armLGroup.rotation.x = r.carryingFolder ? -0.55 : -swing * 0.65;
-          r.armRGroup.rotation.x = r.carryingFolder ? -0.55 : swing * 0.65;
+          r.armLGroup.rotation.x = -0.68;
+          r.armRGroup.rotation.x = -0.68;
           r.upperBody.rotation.x = 0;
           r.headGroup.rotation.y = Math.sin(ph * 1.6) * 0.14;
           r.rig.position.y = Math.abs(Math.sin(walkT)) * 0.045;
