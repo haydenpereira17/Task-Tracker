@@ -2223,6 +2223,7 @@
   }
   let pantryVisitors = [];
   let cleaningCrew = [];
+  let vpRunners = [];
   let catVisual = null;
   const catState = {
     ix: 0,
@@ -4550,6 +4551,7 @@
     const { allList, filtered } = buildWorkerBuckets(rawTasks);
     cubicleWorkersCache = filtered;
     cleaningCrew = [];
+    vpRunners = [];
     weekendRunner = null;
     exteriorRoadLoop = null;
     updateToolbarStats(allList);
@@ -4821,8 +4823,9 @@
     }
     if (afterHours) {
       initCleaningCrew();
-    } else if (showPantry) {
-      initPantryVisitors();
+    } else {
+      if (showPantry) initPantryVisitors();
+      initVpRunners();
     }
     updateTimeOfDayLighting(0);
 
@@ -5173,6 +5176,19 @@
       subEl.textContent = hitData.cleaner.mode === 'clean'
         ? `Sweeping & polishing the empty office floor until ${clock.returnShort}!`
         : 'Heading to the next sector with cleaning gear';
+    } else if (hitData.hitType === 'vpRunner' && hitData.runner) {
+      const r = hitData.runner;
+      eyebrowEl.textContent = 'VP FOLLOW-UP RUNNER';
+      titleEl.textContent = r.name;
+      if (r.targetCv && r.targetTaskTitle) {
+        subEl.textContent = r.mode === 'deliver'
+          ? `Delivering VP follow-up to ${r.targetCv.worker.name}: "${r.targetTaskTitle}"`
+          : (r.carryingFolder
+              ? `Heading to ${r.targetCv.worker.name}'s desk with VP follow-up: "${r.targetTaskTitle}"`
+              : `Collecting VP follow-up from Karishma's office for ${r.targetCv.worker.name}`);
+      } else {
+        subEl.textContent = "Standing by at Karishma's office for VP follow-up tasks";
+      }
     } else if (hitData.hitType === 'runner') {
       eyebrowEl.textContent = 'WEEKEND JOG · PERIMETER ROAD';
       titleEl.textContent = (hitData.worker && hitData.worker.name) ? hitData.worker.name : 'Hayden Pereira';
@@ -5477,6 +5493,12 @@
             if (cleanerBubbleTextures.length > 0 && ud.cleaner.bubbleMat) {
               ud.cleaner.bubbleMat.map = cleanerBubbleTextures[Math.floor(Math.random() * cleanerBubbleTextures.length)];
               ud.cleaner.bubbleMat.needsUpdate = true;
+            }
+            return;
+          }
+          if (ud.hitType === 'vpRunner' && ud.runner) {
+            if (ud.runner.targetCv) {
+              selectCubiclePerson(ud.runner.targetCv.worker.name);
             }
             return;
           }
@@ -6621,6 +6643,283 @@
     }
   }
 
+  // ── VP Follow-Up Office Boys (collect from Karishma's office -> deliver to assignee desks) ──
+  function getVpFollowupTargets() {
+    const targets = [];
+    for (let i = 0; i < cubicleVisuals.length; i++) {
+      const cv = cubicleVisuals[i];
+      if (cv.isBoss || !cv.entryWorld || !cv.deskStandWorld || !cv.worker) continue;
+      const openTasks = [...(cv.worker.todo || []), ...(cv.worker.inprogress || [])];
+      const vpTasks = openTasks.filter(t => Boolean(t.vpFollowup));
+      for (let j = 0; j < vpTasks.length; j++) {
+        targets.push({ cv, task: vpTasks[j] });
+      }
+    }
+    return targets;
+  }
+
+  function routeRunnerToBoss(r) {
+    const xs = aisleGraph.xs;
+    const zs = aisleGraph.zs;
+    const boss = officePlaces.boss;
+    if (!boss || xs.length === 0 || zs.length === 0) return;
+
+    const doorIx = findClosestAisleCoordIdx(xs, boss.doorEntrance.x);
+    const doorIz = findClosestAisleCoordIdx(zs, boss.doorEntrance.z);
+    const startWps = (r.returnWaypoints && r.returnWaypoints.length > 0) ? r.returnWaypoints.slice() : [];
+    const fromIx = (startWps.length > 0 && startWps[startWps.length - 1].ix != null) ? startWps[startWps.length - 1].ix : r.ix;
+    const fromIz = (startWps.length > 0 && startWps[startWps.length - 1].iz != null) ? startWps[startWps.length - 1].iz : r.iz;
+
+    const offsetX = (r.idx === 0 ? -0.35 : 0.35);
+    r.waypoints = [
+      ...startWps,
+      ...buildManhattanAisleWaypoints(fromIx, fromIz, doorIx, doorIz),
+      { x: boss.doorEntrance.x, z: boss.doorEntrance.z, y: 0 },
+      { x: boss.doorThreshold.x, z: boss.doorThreshold.z, y: boss.doorThreshold.y },
+      { x: boss.foyer.x, z: boss.foyer.z, y: boss.foyer.y },
+      { x: boss.rugSpot.x + offsetX, z: boss.rugSpot.z, y: boss.rugSpot.y, lookX: boss.lookTarget.x, lookZ: boss.lookTarget.z }
+    ];
+    r.returnWaypoints = [
+      { x: boss.foyer.x, z: boss.foyer.z, y: boss.foyer.y },
+      { x: boss.doorThreshold.x, z: boss.doorThreshold.z, y: boss.doorThreshold.y },
+      { x: boss.doorEntrance.x, z: boss.doorEntrance.z, y: 0 },
+      { x: xs[doorIx], z: zs[doorIz], y: 0, ix: doorIx, iz: doorIz }
+    ];
+    r.mode = 'to_boss';
+    r.carryingFolder = false;
+    r.targetCv = null;
+    r.targetTaskTitle = '';
+  }
+
+  function routeRunnerToTargetDesk(r) {
+    const xs = aisleGraph.xs;
+    const zs = aisleGraph.zs;
+    const targets = getVpFollowupTargets();
+    if (targets.length === 0) {
+      r.mode = 'wait_boss';
+      r.waitTimer = 3.0;
+      r.carryingFolder = false;
+      r.targetCv = null;
+      r.targetTaskTitle = '';
+      return;
+    }
+
+    const pickIdx = (r.nextTargetCursor + r.idx) % targets.length;
+    r.nextTargetCursor = (r.nextTargetCursor + 1) % targets.length;
+    const chosen = targets[pickIdx];
+    const cv = chosen.cv;
+
+    const { ix: entryIx, iz: entryIz } = findCorridorNodeForEntry(cv.entryWorld.x, cv.entryWorld.z);
+    const startWps = (r.returnWaypoints && r.returnWaypoints.length > 0) ? r.returnWaypoints.slice() : [];
+    const fromIx = (startWps.length > 0 && startWps[startWps.length - 1].ix != null) ? startWps[startWps.length - 1].ix : r.ix;
+    const fromIz = (startWps.length > 0 && startWps[startWps.length - 1].iz != null) ? startWps[startWps.length - 1].iz : r.iz;
+
+    r.waypoints = [
+      ...startWps,
+      ...buildManhattanAisleWaypoints(fromIx, fromIz, entryIx, entryIz),
+      { x: cv.entryWorld.x, z: cv.entryWorld.z, y: 0 },
+      { x: cv.deskStandWorld.x, z: cv.deskStandWorld.z, y: 0.12, lookX: cv.gx, lookZ: cv.gz }
+    ];
+    r.returnWaypoints = [
+      { x: cv.entryWorld.x, z: cv.entryWorld.z, y: 0 },
+      { x: xs[entryIx], z: zs[entryIz], y: 0, ix: entryIx, iz: entryIz }
+    ];
+    r.targetCv = cv;
+    r.targetTaskTitle = chosen.task.title || 'VP Follow-up';
+    r.carryingFolder = true;
+    r.mode = 'to_desk';
+  }
+
+  function initVpRunners() {
+    vpRunners = [];
+    const boss = officePlaces.boss;
+    const xs = aisleGraph.xs;
+    const zs = aisleGraph.zs;
+    if (!boss || xs.length === 0 || zs.length === 0) return;
+
+    const specs = [
+      { name: 'Arjun', badge: 'ARJUN · VP RUNNER', suitHex: 0x991b1b, capHex: 0xfbbf24 },
+      { name: 'Kabir', badge: 'KABIR · VP RUNNER', suitHex: 0x0471a6, capHex: 0xf8fafc }
+    ];
+
+    const doorIx = findClosestAisleCoordIdx(xs, boss.doorEntrance.x);
+    const doorIz = findClosestAisleCoordIdx(zs, boss.doorEntrance.z);
+
+    for (let i = 0; i < specs.length; i++) {
+      const spec = specs[i];
+      const rigParts = buildWorkerCharacterParts(
+        { name: spec.name },
+        { isBoss: false, seated: false, custodian: { suitHex: spec.suitHex, capHex: spec.capHex, toolKind: 'none' } }
+      );
+      const root = new THREE.Group();
+      root.add(rigParts.charRoot);
+
+      // Crimson VP folder carried in front of the runner
+      const folderGroup = new THREE.Group();
+      const folderMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.28, 0.045, 0.34),
+        new THREE.MeshLambertMaterial({ color: 0xb9162e })
+      );
+      const stripMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.18, 0.05, 0.08),
+        new THREE.MeshLambertMaterial({ color: 0xfef2f2 })
+      );
+      stripMesh.position.set(0, 0.005, 0.06);
+      folderGroup.add(folderMesh, stripMesh);
+      folderGroup.position.set(0, 0.68, 0.26);
+      folderGroup.visible = false;
+      rigParts.upperBody.add(folderGroup);
+
+      const nameTex = getNameplateTexture(spec.name, true, false, spec.badge);
+      const nameMat = new THREE.SpriteMaterial({ map: nameTex, transparent: true, opacity: 0, depthWrite: false });
+      const nameSprite = new THREE.Sprite(nameMat);
+      nameSprite.position.set(0, 1.66, 0);
+      nameSprite.scale.set(1.62, 0.38, 1);
+      nameSprite.visible = false;
+      root.add(nameSprite);
+      interactables.push(nameSprite);
+
+      const offsetX = (i === 0 ? -0.35 : 0.35);
+      const runner = {
+        idx: i,
+        name: spec.name,
+        root,
+        rig: rigParts.charRoot,
+        upperBody: rigParts.upperBody,
+        headGroup: rigParts.headGroup,
+        armLGroup: rigParts.armLGroup,
+        armRGroup: rigParts.armRGroup,
+        legL: rigParts.legL,
+        legR: rigParts.legR,
+        folderGroup,
+        nameSprite,
+        nameMat,
+        x: boss.rugSpot.x + offsetX,
+        y: boss.rugSpot.y,
+        targetY: boss.rugSpot.y,
+        z: boss.rugSpot.z,
+        heading: 0,
+        goalHeading: null,
+        ix: doorIx,
+        iz: doorIz,
+        walkSpeed: 2.05,
+        mode: 'pickup',
+        waitTimer: 0.8 + i * 1.4,
+        carryingFolder: false,
+        targetCv: null,
+        targetTaskTitle: '',
+        nextTargetCursor: i,
+        waypoints: [],
+        returnWaypoints: [
+          { x: boss.foyer.x, z: boss.foyer.z, y: boss.foyer.y },
+          { x: boss.doorThreshold.x, z: boss.doorThreshold.z, y: boss.doorThreshold.y },
+          { x: boss.doorEntrance.x, z: boss.doorEntrance.z, y: 0 },
+          { x: xs[doorIx], z: zs[doorIz], y: 0, ix: doorIx, iz: doorIz }
+        ],
+        phaseOffset: i * 2.1
+      };
+
+      if (rigParts.hitBox) rigParts.hitBox.userData = { hitType: 'vpRunner', runner };
+      nameSprite.userData = { hitType: 'vpRunner', runner };
+
+      root.position.set(runner.x, runner.y, runner.z);
+      propsGroup.add(root);
+      vpRunners.push(runner);
+    }
+  }
+
+  function updateVpRunners(t, dt) {
+    if (!vpRunners || vpRunners.length === 0) return;
+    for (let i = 0; i < vpRunners.length; i++) {
+      const r = vpRunners[i];
+      const ph = t + r.phaseOffset;
+
+      if (r.mode === 'pickup' || r.mode === 'deliver' || r.mode === 'wait_boss') {
+        r.waitTimer -= dt;
+        if (r.goalHeading != null) {
+          const hDiff = Math.atan2(Math.sin(r.goalHeading - r.heading), Math.cos(r.goalHeading - r.heading));
+          r.heading += hDiff * Math.min(1, dt * 8);
+        }
+        r.legL.rotation.x = 0;
+        r.legR.rotation.x = 0;
+        r.upperBody.rotation.x = (r.mode === 'deliver') ? -0.12 : 0;
+        r.armLGroup.rotation.x = r.carryingFolder ? -0.55 : 0;
+        r.armRGroup.rotation.x = r.carryingFolder ? -0.55 : 0;
+        r.headGroup.rotation.y = Math.sin(ph * 2.0) * 0.2;
+        r.rig.position.y = 0;
+
+        if (r.waitTimer <= 0) {
+          if (r.mode === 'pickup' || r.mode === 'wait_boss') {
+            routeRunnerToTargetDesk(r);
+          } else if (r.mode === 'deliver') {
+            routeRunnerToBoss(r);
+          }
+        }
+      } else {
+        const wp = r.waypoints[0];
+        if (!wp) {
+          if (r.mode === 'to_desk') {
+            r.mode = 'deliver';
+            r.waitTimer = 1.8;
+          } else {
+            r.mode = 'pickup';
+            r.waitTimer = 1.6;
+          }
+        } else {
+          r.targetY = wp.y || 0;
+          const dx = wp.x - r.x;
+          const dz = wp.z - r.z;
+          const dist = Math.hypot(dx, dz);
+          const step = r.walkSpeed * dt;
+          if (dist <= step + 0.05) {
+            r.x = wp.x;
+            r.z = wp.z;
+            r.y = r.targetY;
+            if (wp.ix != null) r.ix = wp.ix;
+            if (wp.iz != null) r.iz = wp.iz;
+            r.goalHeading = (wp.lookX != null && wp.lookZ != null)
+              ? Math.atan2(wp.lookX - r.x, wp.lookZ - r.z)
+              : null;
+            r.waypoints.shift();
+            if (r.waypoints.length === 0) {
+              if (r.mode === 'to_desk') {
+                r.mode = 'deliver';
+                r.waitTimer = 1.8;
+              } else {
+                r.mode = 'pickup';
+                r.waitTimer = 1.6;
+              }
+            }
+          } else {
+            r.x += (dx / dist) * step;
+            r.z += (dz / dist) * step;
+            const desiredH = Math.atan2(dx, dz);
+            const hDiff = Math.atan2(Math.sin(desiredH - r.heading), Math.cos(desiredH - r.heading));
+            r.heading += hDiff * Math.min(1, dt * 11);
+          }
+
+          const walkT = ph * 9.0;
+          const swing = Math.sin(walkT) * 0.5;
+          r.legL.rotation.x = swing;
+          r.legR.rotation.x = -swing;
+          r.armLGroup.rotation.x = r.carryingFolder ? -0.55 : -swing * 0.65;
+          r.armRGroup.rotation.x = r.carryingFolder ? -0.55 : swing * 0.65;
+          r.upperBody.rotation.x = 0;
+          r.headGroup.rotation.y = Math.sin(ph * 1.6) * 0.14;
+          r.rig.position.y = Math.abs(Math.sin(walkT)) * 0.045;
+        }
+      }
+
+      if (r.folderGroup) r.folderGroup.visible = Boolean(r.carryingFolder);
+      const zoomInFactor = camState.distance < 21 ? Math.min(1, (21 - camState.distance) / 4.5) : 0;
+      updateRoamingEntityLabels(r, i, t, zoomInFactor);
+
+      r.y += ((r.targetY || 0) - r.y) * Math.min(1, dt * 10);
+      r.root.position.set(r.x, r.y, r.z);
+      r.root.rotation.y = r.heading;
+    }
+  }
+
   function buildExteriorWalls(leftEdgeX, rightEdgeX, topEdgeZ, upperBotZ, outerBotZ, annexRightX, hasRightCutout) {
     const wallHex = 0x16324d;
     const capHex = 0x38bdf8;
@@ -6945,6 +7244,7 @@
       updateOfficeCat(t, dt);
       updatePantryVisitors(t, dt);
       updateCleaningCrew(t, dt);
+      updateVpRunners(t, dt);
       updateWeekendRunner(t, dt);
 
       // Frame-rate independent smooth damped camera orbit, pan & zoom
