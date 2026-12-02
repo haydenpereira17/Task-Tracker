@@ -4655,28 +4655,86 @@
       fill.style.width = pct + '%';
     }
 
+    const WP_FAILS_KEY = 'workpulse_login_fails';
+    const WP_LOCK_UNTIL_KEY = 'workpulse_lock_until';
+    let wpLockTimer = null;
+
+    function getWpLockRemainingMs() {
+      try {
+        const until = parseInt(localStorage.getItem(WP_LOCK_UNTIL_KEY) || '0', 10);
+        return Math.max(0, until - Date.now());
+      } catch (e) { return 0; }
+    }
+
+    function resetWpLockout() {
+      try {
+        localStorage.removeItem(WP_FAILS_KEY);
+        localStorage.removeItem(WP_LOCK_UNTIL_KEY);
+      } catch (e) {}
+      if (wpLockTimer) { clearInterval(wpLockTimer); wpLockTimer = null; }
+    }
+
+    function syncWpLockState() {
+      const input = document.getElementById('auth-password');
+      const errorEl = document.getElementById('auth-error');
+      const submitBtn = document.querySelector('#auth-form button[type="submit"], .auth-submit');
+      const rem = getWpLockRemainingMs();
+      if (rem > 0) {
+        const secs = Math.ceil(rem / 1000);
+        if (input) { input.disabled = true; input.value = ''; }
+        if (submitBtn) submitBtn.disabled = true;
+        if (errorEl) {
+          errorEl.textContent = `Too many incorrect attempts. Locked for ${secs}s.`;
+          errorEl.classList.add('visible');
+        }
+        if (!wpLockTimer) wpLockTimer = setInterval(syncWpLockState, 500);
+        return true;
+      }
+      if (wpLockTimer) {
+        clearInterval(wpLockTimer);
+        wpLockTimer = null;
+        if (errorEl) errorEl.classList.remove('visible');
+      }
+      if (input) input.disabled = false;
+      if (submitBtn) submitBtn.disabled = false;
+      return false;
+    }
+
     function verifyPassword(event) {
       if (event) event.preventDefault();
+      if (syncWpLockState()) return;
       const input = document.getElementById('auth-password');
       const role = getPasscodeRole(input.value);
       const errorEl = document.getElementById('auth-error');
       const card = document.getElementById('auth-card');
 
       if (role) {
+        resetWpLockout();
         unlockApp(false, role);
       } else {
-        if (errorEl) {
-          errorEl.textContent = 'Incorrect passcode. Please try again.';
-          errorEl.classList.add('visible');
+        let fails = 0;
+        try { fails = parseInt(localStorage.getItem(WP_FAILS_KEY) || '0', 10) + 1; } catch (e) { fails = 1; }
+        if (fails >= 3) {
+          try {
+            localStorage.setItem(WP_LOCK_UNTIL_KEY, String(Date.now() + 60000));
+            localStorage.removeItem(WP_FAILS_KEY);
+          } catch (e) {}
+          syncWpLockState();
+        } else {
+          try { localStorage.setItem(WP_FAILS_KEY, String(fails)); } catch (e) {}
+          if (errorEl) {
+            errorEl.textContent = `Incorrect passcode. ${3 - fails} attempt${3 - fails === 1 ? '' : 's'} remaining.`;
+            errorEl.classList.add('visible');
+          }
+          if (card) {
+            card.classList.remove('shake');
+            void card.offsetWidth;
+            card.classList.add('shake');
+          }
+          input.value = '';
+          updateAuthProgress('error');
+          input.focus();
         }
-        if (card) {
-          card.classList.remove('shake');
-          void card.offsetWidth;
-          card.classList.add('shake');
-        }
-        input.value = '';
-        updateAuthProgress('error');
-        input.focus();
       }
     }
 
@@ -4700,15 +4758,17 @@
     }
 
     function maybeAutoUnlock() {
-      if (isUnlocked) return;
+      if (isUnlocked || syncWpLockState()) return;
       const input = document.getElementById('auth-password');
       const role = getPasscodeRole(input.value);
       if (role) {
+        resetWpLockout();
         unlockApp(false, role);
       }
     }
 
     function keypadAppend(digit) {
+      if (syncWpLockState()) return;
       const input = document.getElementById('auth-password');
       clearAuthError();
       input.value = String(input.value || '') + String(digit);
@@ -7553,9 +7613,10 @@
     if (restoredRole) {
       unlockApp(true, restoredRole);
     } else {
+      syncWpLockState();
       focusAuthInput();
-      window.addEventListener('DOMContentLoaded', focusAuthInput);
-      window.addEventListener('pageshow', () => setTimeout(focusAuthInput, 60));
+      window.addEventListener('DOMContentLoaded', () => { syncWpLockState(); focusAuthInput(); });
+      window.addEventListener('pageshow', () => setTimeout(() => { syncWpLockState(); focusAuthInput(); }, 60));
     }
   </script>
 </body>
