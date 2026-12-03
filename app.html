@@ -561,6 +561,52 @@
       flex-shrink: 0;
     }
 
+    .kp-check-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      background: rgba(168, 85, 247, 0.08);
+      border: 1px solid rgba(192, 132, 252, 0.3);
+      color: #d8b4fe;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.2s var(--ease);
+    }
+
+    .kp-check-pill:hover {
+      background: rgba(168, 85, 247, 0.16);
+      border-color: rgba(192, 132, 252, 0.55);
+      color: #ffffff;
+    }
+
+    .kp-check-pill:has(input:checked) {
+      background: rgba(168, 85, 247, 0.24);
+      border-color: rgba(192, 132, 252, 0.8);
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(168, 85, 247, 0.24);
+    }
+
+    .kp-check-pill input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: #a855f7;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .kp-dot-sample {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #c084fc;
+      box-shadow: 0 0 8px rgba(192, 132, 252, 0.85);
+      flex-shrink: 0;
+    }
+
     .hd-check-pill {
       display: inline-flex;
       align-items: center;
@@ -1194,6 +1240,51 @@
       color: #ffffff;
     }
 
+    .filter-kp-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      background: rgba(7, 38, 58, 0.56);
+      border: 1px solid var(--nx-border);
+      color: var(--pace-dim-on-dark);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s var(--ease);
+      white-space: nowrap;
+    }
+
+    .filter-kp-pill:hover {
+      background: rgba(168, 85, 247, 0.16);
+      border-color: rgba(192, 132, 252, 0.52);
+      color: #ffffff;
+    }
+
+    .filter-kp-pill.is-active {
+      background: rgba(168, 85, 247, 0.28);
+      border-color: rgba(192, 132, 252, 0.8);
+      color: #ffffff;
+      box-shadow: 0 2px 12px rgba(168, 85, 247, 0.26);
+    }
+
+    .filter-kp-count {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: var(--radius-pill);
+      background: rgba(168, 85, 247, 0.2);
+      color: #d8b4fe;
+    }
+
+    .filter-kp-pill.is-active .filter-kp-count {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+    }
+
     .filter-hd-pill {
       display: inline-flex;
       align-items: center;
@@ -1567,6 +1658,24 @@
       border: 1px solid rgba(251, 191, 36, 0.68);
       color: #fde68a;
       box-shadow: 0 0 8px rgba(245, 158, 11, 0.35);
+      flex-shrink: 0;
+    }
+
+    .kp-corner-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 5px;
+      border-radius: 999px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.56rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      line-height: 1;
+      background: rgba(168, 85, 247, 0.24);
+      border: 1px solid rgba(192, 132, 252, 0.72);
+      color: #e9d5ff;
+      box-shadow: 0 0 8px rgba(168, 85, 247, 0.35);
       flex-shrink: 0;
     }
 
@@ -3964,6 +4073,11 @@
           <span class="hd-dot-sample" aria-hidden="true"></span>
           <span>HD</span>
         </label>
+        <label class="kp-check-pill" for="task-key-priority" title="Follow-up from Key Priorities call">
+          <input type="checkbox" id="task-key-priority" />
+          <span class="kp-dot-sample" aria-hidden="true"></span>
+          <span>Key Priorities</span>
+        </label>
       </div>
     </section>
 
@@ -3992,6 +4106,12 @@
           <span class="hd-dot-sample" aria-hidden="true"></span>
           <span>HD</span>
           <span class="filter-hd-count" id="filter-hd-count">0</span>
+        </button>
+
+        <button type="button" class="filter-kp-pill" id="filter-kp-btn" onclick="toggleKpFilter()" aria-pressed="false" title="Filter to Key Priorities call follow-ups only">
+          <span class="kp-dot-sample" aria-hidden="true"></span>
+          <span>Key Priorities</span>
+          <span class="filter-kp-count" id="filter-kp-count">0</span>
         </button>
       </div>
 
@@ -4123,6 +4243,11 @@
           <input type="checkbox" id="edit-hard-deadline" />
           <span class="hd-dot-sample" aria-hidden="true"></span>
           <span>HD (no rollover)</span>
+        </label>
+        <label class="kp-check-pill" for="edit-key-priority" title="Follow-up from Key Priorities call">
+          <input type="checkbox" id="edit-key-priority" />
+          <span class="kp-dot-sample" aria-hidden="true"></span>
+          <span>Key Priorities</span>
         </label>
       </div>
 
@@ -5739,6 +5864,8 @@
       const vpFollowup = Boolean(vpFollowupEl && vpFollowupEl.checked);
       const hardDeadlineEl = document.getElementById('task-hard-deadline');
       const hardDeadline = Boolean(hardDeadlineEl && hardDeadlineEl.checked);
+      const keyPriorityEl = document.getElementById('task-key-priority');
+      const keyPriority = Boolean(keyPriorityEl && keyPriorityEl.checked);
 
       tasksRef.push({
         title,
@@ -5750,6 +5877,7 @@
         followupDescription: '',
         vpFollowup,
         hardDeadline,
+        keyPriority,
         status: 'todo',
         createdAt: new Date().toISOString()
       });
@@ -5761,6 +5889,7 @@
       descEl.classList.remove('has-content');
       if (vpFollowupEl) vpFollowupEl.checked = false;
       if (hardDeadlineEl) hardDeadlineEl.checked = false;
+      if (keyPriorityEl) keyPriorityEl.checked = false;
       clearTaskValidation('create-form-error', titleEl, personEl, otherPersonEl);
       setDefaultDueDate();
       titleEl.focus();
@@ -5992,6 +6121,7 @@
       document.getElementById('edit-followup-desc').value = task.followupDescription || '';
       document.getElementById('edit-vp-followup').checked = Boolean(task.vpFollowup);
       document.getElementById('edit-hard-deadline').checked = Boolean(task.hardDeadline);
+      document.getElementById('edit-key-priority').checked = Boolean(task.keyPriority);
       document.getElementById('edit-status').value = task.status || 'todo';
       document.getElementById('edit-pending-feedback').checked = isTaskPendingFeedback(task);
       document.getElementById('edit-pending-version').value = getNextVersionLabel(task);
@@ -6037,6 +6167,7 @@
         followupDescription: document.getElementById('edit-followup-desc').value.trim(),
         vpFollowup: document.getElementById('edit-vp-followup').checked,
         hardDeadline: document.getElementById('edit-hard-deadline').checked,
+        keyPriority: document.getElementById('edit-key-priority').checked,
         status: nextStatus,
         pendingFeedback: isPendingChecked
       };
@@ -6687,6 +6818,7 @@
     // ══════════════════════════════════════
     let filterVpOnly = false;
     let filterHdOnly = false;
+    let filterKpOnly = false;
 
     function syncVpFilterUi(vpCount = null) {
       const btn = document.getElementById('filter-vp-btn');
@@ -6712,6 +6844,18 @@
       }
     }
 
+    function syncKpFilterUi(kpCount = null) {
+      const btn = document.getElementById('filter-kp-btn');
+      if (btn) {
+        btn.classList.toggle('is-active', filterKpOnly);
+        btn.setAttribute('aria-pressed', filterKpOnly ? 'true' : 'false');
+      }
+      if (kpCount !== null) {
+        const countEl = document.getElementById('filter-kp-count');
+        if (countEl) countEl.textContent = String(kpCount);
+      }
+    }
+
     function toggleVpFilter() {
       filterVpOnly = !filterVpOnly;
       syncVpFilterUi();
@@ -6724,6 +6868,12 @@
       renderBoard();
     }
 
+    function toggleKpFilter() {
+      filterKpOnly = !filterKpOnly;
+      syncKpFilterUi();
+      renderBoard();
+    }
+
     function renderBoard() {
       const tasks = allTasks;
       syncFilterPersonOptions(tasks);
@@ -6732,6 +6882,7 @@
       const searchTerm = document.getElementById('filter-search').value.toLowerCase();
       syncVpFilterUi(tasks.filter(t => Boolean(t.vpFollowup)).length);
       syncHdFilterUi(tasks.filter(t => Boolean(t.hardDeadline)).length);
+      syncKpFilterUi(tasks.filter(t => Boolean(t.keyPriority)).length);
 
       // Render Heatmap and Open Tasks by Person strip
       renderHeatmap(tasks);
@@ -6743,6 +6894,7 @@
         if (filterPerson && !getTaskAssignees(t).includes(filterPerson)) return false;
         if (filterVpOnly && !t.vpFollowup) return false;
         if (filterHdOnly && !t.hardDeadline) return false;
+        if (filterKpOnly && !t.keyPriority) return false;
         if (filterOverdue === 'overdue' && !isOverdue(t.date, t.status)) return false;
         if (filterOverdue === 'pending_feedback' && !isTaskPendingFeedback(t)) return false;
         if (filterOverdue === 'active_inprogress' && (t.status !== 'inprogress' || isTaskPendingFeedback(t))) return false;
@@ -6755,7 +6907,8 @@
           const matchPending = (t.pendingFeedbackFrom || '').toLowerCase().includes(searchTerm) || (t.pendingFeedbackVersion || '').toLowerCase().includes(searchTerm);
           const matchVp = Boolean(t.vpFollowup) && 'vp followup'.includes(searchTerm);
           const matchHd = Boolean(t.hardDeadline) && ('hd'.includes(searchTerm) || 'hard deadline'.includes(searchTerm));
-          if (!matchTitle && !matchPerson && !matchDesc && !matchPending && !matchVp && !matchHd) return false;
+          const matchKp = Boolean(t.keyPriority) && ('kp'.includes(searchTerm) || 'key priorities'.includes(searchTerm));
+          if (!matchTitle && !matchPerson && !matchDesc && !matchPending && !matchVp && !matchHd && !matchKp) return false;
         }
         return true;
       });
@@ -6817,8 +6970,9 @@
           const pendingFb = isTaskPendingFeedback(t);
           const isVp = Boolean(t.vpFollowup);
           const isHd = Boolean(t.hardDeadline);
-          const cornerMarkersHtml = (isVp || isHd)
-            ? `<div class="card-corner-markers">${isHd ? '<span class="hd-corner-pill" title="HD (Hard Deadline - never rolls over)" aria-label="Hard Deadline">HD</span>' : ''}${isVp ? '<span class="vp-corner-dot" title="VP" aria-label="VP"></span>' : ''}</div>`
+          const isKp = Boolean(t.keyPriority);
+          const cornerMarkersHtml = (isVp || isHd || isKp)
+            ? `<div class="card-corner-markers">${isKp ? '<span class="kp-corner-pill" title="Key Priorities Call" aria-label="Key Priorities Call">KP</span>' : ''}${isHd ? '<span class="hd-corner-pill" title="HD (Hard Deadline - never rolls over)" aria-label="Hard Deadline">HD</span>' : ''}${isVp ? '<span class="vp-corner-dot" title="VP" aria-label="VP"></span>' : ''}</div>`
             : '';
           const isCardExpanded = expandedTasks.has(t.id);
           const completionMeta = isDone ? getCompletionDateMeta(t) : null;
