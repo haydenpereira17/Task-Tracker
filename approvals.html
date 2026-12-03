@@ -754,6 +754,7 @@
       const customEl = document.getElementById('assignee-custom-' + id);
       const dateEl = document.getElementById('date-' + id);
       const vpEl = document.getElementById('vp-' + id);
+      const kpEl = document.getElementById('kp-' + id);
 
       const title = (titleEl ? titleEl.value.trim() : '') || item.subject || 'Follow-up Task';
       let person = selEl ? selEl.value : '';
@@ -763,6 +764,7 @@
       if (!person) person = item.suggestedAssignee || 'Hayden Pereira';
       const date = (dateEl && dateEl.value) ? dateEl.value : getTodayIso();
       const vpFollowup = vpEl ? vpEl.checked : (item.vpFollowup !== false);
+      const keyPriority = kpEl ? kpEl.checked : false;
 
       const descParts = [];
       if (item.matchReason) descParts.push(item.matchReason);
@@ -779,6 +781,7 @@
         followupDescription: '',
         vpFollowup,
         hardDeadline: false,
+        keyPriority,
         status: 'todo',
         sourceEmailId: id,
         conversationId: item.conversationId || '',
@@ -943,11 +946,18 @@
             ${!isViewOnly ? `
               <div class="card-actions" style="justify-content:space-between;">
                 ${status === 'pending' ? `
-                  <label style="display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;border:1px solid rgba(185,22,46,0.5);background:rgba(185,22,46,0.16);color:#fecdd3;font-size:0.78rem;font-weight:600;cursor:pointer;">
-                    <input type="checkbox" id="vp-${item.id}" ${(item.vpFollowup !== false) ? 'checked' : ''} style="width:15px;height:15px;accent-color:#b9162e;cursor:pointer;" />
-                    <span style="width:8px;height:8px;border-radius:50%;background:#ef4444;display:inline-block;"></span>
-                    <span>VP Follow-up</span>
-                  </label>
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <label style="display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;border:1px solid rgba(185,22,46,0.5);background:rgba(185,22,46,0.16);color:#fecdd3;font-size:0.78rem;font-weight:600;cursor:pointer;">
+                      <input type="checkbox" id="vp-${item.id}" ${(item.vpFollowup !== false) ? 'checked' : ''} style="width:15px;height:15px;accent-color:#b9162e;cursor:pointer;" />
+                      <span style="width:8px;height:8px;border-radius:50%;background:#ef4444;display:inline-block;"></span>
+                      <span>VP Follow-up</span>
+                    </label>
+                    <label style="display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;border:1px solid rgba(192,132,252,0.45);background:rgba(168,85,247,0.14);color:#e9d5ff;font-size:0.78rem;font-weight:600;cursor:pointer;">
+                      <input type="checkbox" id="kp-${item.id}" style="width:15px;height:15px;accent-color:#a855f7;cursor:pointer;" />
+                      <span style="width:8px;height:8px;border-radius:50%;background:#c084fc;display:inline-block;"></span>
+                      <span>Key Priorities</span>
+                    </label>
+                  </div>
                   <div style="display:flex;align-items:center;gap:10px;">
                     <button type="button" class="btn-dismiss" onclick="dismissItem('${item.id}')">&times; Dismiss</button>
                     <button type="button" class="btn-approve" onclick="approveItem('${item.id}')">&check; Approve &amp; Add to To Do</button>
