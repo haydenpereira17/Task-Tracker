@@ -753,6 +753,7 @@
       const selEl = document.getElementById('assignee-sel-' + id);
       const customEl = document.getElementById('assignee-custom-' + id);
       const dateEl = document.getElementById('date-' + id);
+      const vpEl = document.getElementById('vp-' + id);
 
       const title = (titleEl ? titleEl.value.trim() : '') || item.subject || 'Follow-up Task';
       let person = selEl ? selEl.value : '';
@@ -761,6 +762,7 @@
       }
       if (!person) person = item.suggestedAssignee || 'Hayden Pereira';
       const date = (dateEl && dateEl.value) ? dateEl.value : getTodayIso();
+      const vpFollowup = vpEl ? vpEl.checked : (item.vpFollowup !== false);
 
       const descParts = [];
       if (item.matchReason) descParts.push(item.matchReason);
@@ -775,7 +777,7 @@
         description: descParts.join(' | '),
         followup: '',
         followupDescription: '',
-        vpFollowup: false,
+        vpFollowup,
         hardDeadline: false,
         status: 'todo',
         sourceEmailId: id,
@@ -939,11 +941,19 @@
             ${item.bodySnippet ? `<div class="snippet-box">${esc(item.bodySnippet)}</div>` : ''}
 
             ${!isViewOnly ? `
-              <div class="card-actions">
+              <div class="card-actions" style="justify-content:space-between;">
                 ${status === 'pending' ? `
-                  <button type="button" class="btn-dismiss" onclick="dismissItem('${item.id}')">&times; Dismiss</button>
-                  <button type="button" class="btn-approve" onclick="approveItem('${item.id}')">&check; Approve &amp; Add to To Do</button>
+                  <label style="display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;border:1px solid rgba(185,22,46,0.5);background:rgba(185,22,46,0.16);color:#fecdd3;font-size:0.78rem;font-weight:600;cursor:pointer;">
+                    <input type="checkbox" id="vp-${item.id}" ${(item.vpFollowup !== false) ? 'checked' : ''} style="width:15px;height:15px;accent-color:#b9162e;cursor:pointer;" />
+                    <span style="width:8px;height:8px;border-radius:50%;background:#ef4444;display:inline-block;"></span>
+                    <span>VP Follow-up</span>
+                  </label>
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    <button type="button" class="btn-dismiss" onclick="dismissItem('${item.id}')">&times; Dismiss</button>
+                    <button type="button" class="btn-approve" onclick="approveItem('${item.id}')">&check; Approve &amp; Add to To Do</button>
+                  </div>
                 ` : `
+                  <span></span>
                   <button type="button" class="btn-dismiss" onclick="restoreItem('${item.id}')">Move Back to Pending</button>
                 `}
               </div>
