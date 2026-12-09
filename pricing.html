@@ -9,6 +9,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -456,7 +459,7 @@
           <li><span class="mut">&mdash;</span><span style="color:var(--faint);">Recurring Schedules, Analytics &amp; 3D Mini Office</span></li>
         </ul>
 
-        <a href="index.html" class="btn-plan btn-plan-free">Start Free &rarr;</a>
+        <button type="button" class="btn-plan btn-plan-free" onclick="openFreeSignupModal()">Start Free &rarr;</button>
       </article>
 
       <!-- Full Access Tier -->
@@ -481,7 +484,7 @@
           <li><span class="chk">&check;</span><span><strong>Customizable features</strong> tailored to your workflow needs after review</span></li>
         </ul>
 
-        <a href="index.html" class="btn-plan btn-plan-pro">Get Full Access &mdash; INR 199/mo &rarr;</a>
+        <button type="button" class="btn-plan btn-plan-pro" onclick="openProUpgradeModal()">Get Full Access &mdash; INR 199/mo &rarr;</button>
       </article>
     </section>
 
@@ -562,7 +565,115 @@
     <div style="margin-top:8px;font-weight:600;color:var(--periwinkle);">Made with Meow Energy</div>
   </footer>
 
+  <!-- Free Signup Modal -->
+  <div id="free-modal" class="hidden" onclick="if(event.target===this)this.classList.add('hidden')" style="position:fixed;inset:0;background:rgba(2,10,18,0.78);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:20px;z-index:100;">
+    <div style="width:100%;max-width:410px;background:#07263a;border:1px solid rgba(137,170,230,0.42);border-radius:18px;padding:28px;position:relative;box-shadow:0 28px 80px rgba(0,0,0,0.6);">
+      <button type="button" onclick="document.getElementById('free-modal').classList.add('hidden')" style="position:absolute;top:14px;right:16px;background:none;border:none;color:#bacde4;font-size:1.4rem;cursor:pointer;">&times;</button>
+      <h2 style="font-size:1.25rem;font-weight:800;margin-bottom:6px;">Start Free Workspace</h2>
+      <p style="font-size:0.84rem;color:#bacde4;margin-bottom:18px;">Enter your email or team handle to create or resume your Free plan (up to 15 tasks).</p>
+      <input type="text" id="pricing-free-email" placeholder="you@company.com" onkeydown="if(event.key==='Enter')createFreeWorkspace()" style="width:100%;padding:11px 14px;border-radius:10px;border:1px solid rgba(137,170,230,0.4);background:rgba(5,19,31,0.85);color:#fff;font-size:0.9rem;margin-bottom:12px;outline:none;" />
+      <button type="button" id="pricing-free-btn" onclick="createFreeWorkspace()" style="width:100%;padding:12px;border-radius:10px;border:none;background:linear-gradient(135deg,#0471a6,#0ea5e9);color:#fff;font-weight:700;font-size:0.92rem;cursor:pointer;">Launch Free Workspace &rarr;</button>
+      <div id="pricing-free-err" style="margin-top:10px;font-size:0.8rem;color:#ff94a1;text-align:center;min-height:18px;"></div>
+    </div>
+  </div>
+
+  <!-- Pro Upgrade Modal -->
+  <div id="pro-modal" class="hidden" onclick="if(event.target===this)this.classList.add('hidden')" style="position:fixed;inset:0;background:rgba(2,10,18,0.78);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:20px;z-index:100;">
+    <div style="width:100%;max-width:430px;background:#07263a;border:1px solid rgba(56,189,248,0.55);border-radius:18px;padding:28px;position:relative;box-shadow:0 28px 80px rgba(0,0,0,0.6);">
+      <button type="button" onclick="document.getElementById('pro-modal').classList.add('hidden')" style="position:absolute;top:14px;right:16px;background:none;border:none;color:#bacde4;font-size:1.4rem;cursor:pointer;">&times;</button>
+      <h2 style="font-size:1.25rem;font-weight:800;margin-bottom:6px;">Full Access &mdash; INR 199/mo</h2>
+      <p style="font-size:0.84rem;color:#bacde4;margin-bottom:16px;">Enter your workspace email and optional custom feature notes to request Full Access activation.</p>
+      <input type="text" id="pro-req-email" placeholder="you@company.com" style="width:100%;padding:10px 14px;border-radius:10px;border:1px solid rgba(137,170,230,0.4);background:rgba(5,19,31,0.85);color:#fff;font-size:0.88rem;margin-bottom:10px;outline:none;" />
+      <textarea id="pro-req-notes" rows="3" placeholder="Optional: custom features you'd like reviewed..." style="width:100%;padding:10px 14px;border-radius:10px;border:1px solid rgba(137,170,230,0.4);background:rgba(5,19,31,0.85);color:#fff;font-size:0.86rem;margin-bottom:12px;outline:none;resize:vertical;"></textarea>
+      <button type="button" id="pro-req-btn" onclick="submitUpgradeRequest()" style="width:100%;padding:12px;border-radius:10px;border:none;background:linear-gradient(135deg,#0471a6,#10b981);color:#fff;font-weight:700;font-size:0.92rem;cursor:pointer;">Submit Upgrade Request</button>
+      <div id="pro-req-msg" style="margin-top:10px;font-size:0.82rem;color:#34d399;text-align:center;min-height:18px;"></div>
+    </div>
+  </div>
+
   <script>
+    const PASS_HASH = '2a5afdea';
+    const firebaseConfig = {
+      apiKey: "AIzaSyB6n_Q4AfuJNqLqa6on7fSFglWNBggALNc",
+      authDomain: "task-tracker-c83ed.firebaseapp.com",
+      databaseURL: "https://task-tracker-c83ed-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "task-tracker-c83ed",
+      storageBucket: "task-tracker-c83ed.firebasestorage.app",
+      messagingSenderId: "896706293913",
+      appId: "1:896706293913:web:61d483ad63f510cf0c4808"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    function openFreeSignupModal() {
+      document.getElementById('free-modal').classList.remove('hidden');
+      document.getElementById('pricing-free-err').textContent = '';
+      setTimeout(() => document.getElementById('pricing-free-email').focus(), 40);
+    }
+
+    function openProUpgradeModal() {
+      document.getElementById('pro-modal').classList.remove('hidden');
+      document.getElementById('pro-req-msg').textContent = '';
+      try {
+        const ws = sessionStorage.getItem('workpulse_workspace_id');
+        if (ws && ws !== 'main') document.getElementById('pro-req-email').value = ws;
+      } catch (e) {}
+      setTimeout(() => document.getElementById('pro-req-email').focus(), 40);
+    }
+
+    async function createFreeWorkspace() {
+      const inp = document.getElementById('pricing-free-email');
+      const err = document.getElementById('pricing-free-err');
+      const btn = document.getElementById('pricing-free-btn');
+      const raw = (inp ? inp.value : '').trim();
+      const slug = raw.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+      if (!slug || slug.length < 2) {
+        err.textContent = 'Enter a valid email or workspace name.';
+        return;
+      }
+      if (slug === 'main') {
+        err.textContent = 'Reserved name. Please choose another workspace name.';
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'Setting up…';
+      try {
+        const planRef = db.ref('userPlans/' + slug);
+        const snap = await planRef.once('value');
+        let planData = snap.val();
+        if (!planData) {
+          planData = { email: raw, tier: 'free', taskLimit: 15, createdAt: new Date().toISOString() };
+          await planRef.set(planData);
+        }
+        sessionStorage.setItem('workpulse_unlocked', PASS_HASH);
+        sessionStorage.setItem('workpulse_role', 'full');
+        sessionStorage.setItem('workpulse_workspace_id', slug);
+        sessionStorage.setItem('workpulse_plan', planData.tier === 'pro' ? 'pro' : 'free');
+        window.location.href = 'app.html';
+      } catch (e) {
+        err.textContent = 'Could not connect to Firebase. Please try again.';
+        btn.disabled = false;
+        btn.textContent = 'Launch Free Workspace →';
+      }
+    }
+
+    async function submitUpgradeRequest() {
+      const email = document.getElementById('pro-req-email').value.trim();
+      const notes = document.getElementById('pro-req-notes').value.trim();
+      const msg = document.getElementById('pro-req-msg');
+      if (!email) {
+        msg.style.color = '#ff94a1';
+        msg.textContent = 'Please enter your workspace email or handle.';
+        return;
+      }
+      await db.ref('upgradeRequests').push({
+        email,
+        notes,
+        plan: 'pro_inr_199',
+        requestedAt: new Date().toISOString()
+      });
+      msg.style.color = '#34d399';
+      msg.textContent = 'Request submitted! We will review and upgrade your workspace.';
+    }
     try {
       if (sessionStorage.getItem('workpulse_unlocked')) {
         document.getElementById('top-workspace-label').textContent = 'Open Workspace';
