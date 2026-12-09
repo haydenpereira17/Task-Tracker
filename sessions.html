@@ -1089,7 +1089,7 @@
           <div class="summary-unit" id="sum-view-note">active 0000 logins</div>
         </div>
         <div class="summary-card">
-          <div class="summary-label">1903 Full Access</div>
+          <div class="summary-label">Full Access</div>
           <div class="summary-value emerald" id="sum-full-sessions">0</div>
           <div class="summary-unit" id="sum-full-note">active admin logins</div>
         </div>
@@ -1108,7 +1108,7 @@
           </div>
           <div class="passcode-chips-wrap">
             <span class="passcode-chip is-view" id="chip-view-count">0000: 0 active</span>
-            <span class="passcode-chip is-full" id="chip-full-count">1903: 0 active</span>
+            <span class="passcode-chip is-full" id="chip-full-count">Full Access: 0 active</span>
           </div>
         </div>
         <div id="sessions-table-body">
@@ -1382,7 +1382,7 @@
       : fullCount + ' active admin sessions';
 
     document.getElementById('chip-view-count').textContent = '0000: ' + viewCount + ' active';
-    document.getElementById('chip-full-count').textContent = '1903: ' + fullCount + ' active';
+    document.getElementById('chip-full-count').textContent = 'Full Access: ' + fullCount + ' active';
 
     const visibleList = roleFilter === 'all'
       ? activeList
@@ -1409,7 +1409,7 @@
         <tr>
           <td>
             <span class="session-role-badge ${isView ? 'role-view' : 'role-full'}">
-              ${isView ? '0000 · View-Only' : '1903 · Full Access'}
+              ${isView ? '0000 · View-Only' : 'Full Access'}
             </span>
             ${isSelf ? '<span class="this-tab-tag">This Tab</span>' : ''}
           </td>
