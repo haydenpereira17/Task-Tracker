@@ -6107,7 +6107,7 @@
         ...(taskData || {}),
         originalId: id,
         deletedAt: new Date().toISOString(),
-        deletedBy: isViewOnly ? '0000' : '1903'
+        deletedBy: isViewOnly ? 'View-Only' : 'Admin'
       });
       delete payload.id;
       const archiveKey = deletedTasksRef.push().key;
