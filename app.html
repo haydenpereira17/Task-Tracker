@@ -1869,6 +1869,7 @@
       opacity: 0.55;
     }
 
+    .subtask-edit,
     .subtask-del {
       background: none;
       border: none;
@@ -1876,10 +1877,41 @@
       cursor: pointer;
       font-size: 0.9rem;
       line-height: 1;
-      padding: 0 4px;
+      padding: 2px 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
     }
 
+    .subtask-edit:hover { color: #7dd3fc; }
     .subtask-del:hover { color: var(--nx-rose); }
+
+    .subtask-edit-input {
+      flex: 1;
+      min-width: 0;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--pace-periwinkle);
+      background: rgba(6, 24, 38, 0.85);
+      color: #fff;
+      font-size: 0.78rem;
+      outline: none;
+    }
+
+    .subtask-save-btn {
+      padding: 4px 8px;
+      border-radius: 5px;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      background: rgba(16, 185, 129, 0.22);
+      color: #34d399;
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .subtask-save-btn:hover { background: rgba(16, 185, 129, 0.36); }
 
     .subtask-add-row {
       display: flex;
@@ -5952,8 +5984,43 @@
       tasksRef.child(taskId).update({ subtasks: list });
     }
 
+    let editingSubtaskKey = null;
+
+    function startEditSubtask(taskId, subId) {
+      if (isViewOnly) return;
+      editingSubtaskKey = `${taskId}:${subId}`;
+      renderBoard();
+      setTimeout(() => {
+        const inp = document.getElementById(`subtask-edit-input-${taskId}-${subId}`);
+        if (inp) {
+          inp.focus();
+          inp.setSelectionRange(inp.value.length, inp.value.length);
+        }
+      }, 0);
+    }
+
+    function cancelEditSubtask() {
+      editingSubtaskKey = null;
+      renderBoard();
+    }
+
+    function saveEditSubtask(taskId, subId) {
+      if (isViewOnly) return;
+      const inp = document.getElementById(`subtask-edit-input-${taskId}-${subId}`);
+      const nextText = inp ? inp.value.trim() : '';
+      editingSubtaskKey = null;
+      if (!nextText) {
+        renderBoard();
+        return;
+      }
+      const task = allTasks.find(t => t.id === taskId);
+      const list = getTaskSubtasks(task).map(s => s.id === subId ? { ...s, text: nextText } : s);
+      tasksRef.child(taskId).update({ subtasks: list });
+    }
+
     function deleteSubtask(taskId, subId) {
       if (isViewOnly) return;
+      if (editingSubtaskKey === `${taskId}:${subId}`) editingSubtaskKey = null;
       const task = allTasks.find(t => t.id === taskId);
       const list = getTaskSubtasks(task).filter(s => s.id !== subId);
       tasksRef.child(taskId).update({ subtasks: list });
@@ -7430,13 +7497,27 @@
                       <div class="subtasks-progress-fill" style="width:${Math.round((subtasksDone / subtasks.length) * 100)}%;"></div>
                     </div>
                     <div class="subtask-list">
-                      ${subtasks.map(s => `
-                        <div class="subtask-row">
-                          <input type="checkbox" class="subtask-check" ${s.done ? 'checked' : ''} ${readOnly ? 'disabled' : `onchange="toggleSubtask('${t.id}','${s.id}')"`} />
-                          <span class="subtask-text ${s.done ? 'is-done' : ''}">${escapeHtml(s.text)}</span>
-                          ${readOnly ? '' : `<button type="button" class="subtask-del" onclick="deleteSubtask('${t.id}','${s.id}')" title="Remove item">&times;</button>`}
-                        </div>
-                      `).join('')}
+                      ${subtasks.map(s => {
+                        const isEditingSub = !readOnly && editingSubtaskKey === `${t.id}:${s.id}`;
+                        return isEditingSub ? `
+                          <div class="subtask-row">
+                            <input type="text" id="subtask-edit-input-${t.id}-${s.id}" class="subtask-edit-input" value="${escapeHtml(s.text)}" onkeydown="if(event.key==='Enter'){event.preventDefault();saveEditSubtask('${t.id}','${s.id}')}else if(event.key==='Escape'){event.preventDefault();cancelEditSubtask()}" />
+                            <button type="button" class="subtask-save-btn" onclick="saveEditSubtask('${t.id}','${s.id}')" title="Save item">Save</button>
+                            <button type="button" class="subtask-del" onclick="cancelEditSubtask()" title="Cancel edit">&times;</button>
+                          </div>
+                        ` : `
+                          <div class="subtask-row">
+                            <input type="checkbox" class="subtask-check" ${s.done ? 'checked' : ''} ${readOnly ? 'disabled' : `onchange="toggleSubtask('${t.id}','${s.id}')"`} />
+                            <span class="subtask-text ${s.done ? 'is-done' : ''}">${escapeHtml(s.text)}</span>
+                            ${readOnly ? '' : `
+                              <button type="button" class="subtask-edit" onclick="startEditSubtask('${t.id}','${s.id}')" title="Edit item" aria-label="Edit checklist item">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                              </button>
+                              <button type="button" class="subtask-del" onclick="deleteSubtask('${t.id}','${s.id}')" title="Remove item">&times;</button>
+                            `}
+                          </div>
+                        `;
+                      }).join('')}
                     </div>
                   ` : ''}
                   ${readOnly ? '' : `
