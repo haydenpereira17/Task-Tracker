@@ -705,7 +705,6 @@
       <nav class="nav-links" aria-label="Product Navigation">
         <a href="#features">Features</a>
         <a href="#workflow">Workflow</a>
-        <a href="#outlook-sync">Outlook Sync</a>
         <a href="features.html">Feature Guide</a>
       </nav>
 
@@ -726,7 +725,7 @@
     </div>
     <h1>Every follow-up. Tracked, synced, and closed.</h1>
     <p class="hero-sub">
-      Work Pulse brings together 4-lane Kanban execution, 5-level workload heatmaps, V1 review loops, and automated Outlook email capture into one fast, real-time workspace.
+      Work Pulse brings together 4-lane Kanban execution, 5-level workload heatmaps, V1 review loops, and inline checklists into one fast, real-time workspace.
     </p>
     <div class="hero-ctas">
       <button type="button" class="btn-primary-lg" onclick="handleLoginClick()">Log In to My Environment &rarr;</button>
@@ -754,7 +753,7 @@
             <div class="mock-card-title">Finalize Q2 Launch Deck</div>
             <div class="mock-pills">
               <span class="mock-pill">Alex Rivera</span>
-              <span class="mock-pill is-reply">&#128172; Reply</span>
+              <span class="mock-pill" style="background:rgba(168,85,247,0.18);border-color:rgba(192,132,252,0.45);color:#e9d5ff;">KP</span>
             </div>
           </div>
           <div class="mock-card">
@@ -820,8 +819,8 @@
       <div class="strip-label">14-Day Workload Density Heatmap</div>
     </div>
     <div class="strip-item">
-      <div class="strip-num">9:00 AM</div>
-      <div class="strip-label">Daily Outlook Follow-Up Sync</div>
+      <div class="strip-num">KP &amp; HD</div>
+      <div class="strip-label">Key Priorities &amp; Hard Deadlines</div>
     </div>
     <div class="strip-item">
       <div class="strip-num">Realtime</div>
@@ -848,15 +847,15 @@
         <h3>5-Level 14-Day Heatmap</h3>
         <p>Spot workload spikes across the next 14 days at a glance and click any day cell to filter your board down to that exact date.</p>
       </div>
-      <div class="feat-card" id="outlook-sync">
-        <div class="feat-icon">&#9993;</div>
-        <h3>Outlook Email Approvals</h3>
-        <p>Automatically scans leadership CC'd and direct follow-up emails each morning, pre-fills assignees and due dates, and queues them for one-click approval.</p>
+      <div class="feat-card">
+        <div class="feat-icon">&#127919;</div>
+        <h3>KP, VP &amp; Hard Deadlines</h3>
+        <p>Highlight Key Priorities (KP) call items, VP follow-ups, and fixed Hard Deadlines (HD) with dedicated badges and one-click board filters.</p>
       </div>
       <div class="feat-card">
-        <div class="feat-icon">&#128172;</div>
-        <h3>Live Reply Tracking</h3>
-        <p>Detects when an assignee replies to an approved email thread and surfaces a live Reply badge with a preview snippet right on the task card.</p>
+        <div class="feat-icon">&#128260;</div>
+        <h3>Recurring Schedules Engine</h3>
+        <p>Automate daily, weekly, monthly, or custom deliverables with 14-day horizon auto-spawning and pause/resume controls.</p>
       </div>
       <div class="feat-card">
         <div class="feat-icon">&#9203;</div>
@@ -875,43 +874,43 @@
   <section id="workflow" class="section">
     <div class="section-head">
       <div class="section-kicker">How It Works</div>
-      <h2 class="section-title">From inbox thread to closed deliverable</h2>
+      <h2 class="section-title">From delegation to closed deliverable</h2>
     </div>
 
     <div class="workflow-box">
       <div class="wf-tabs">
-        <button type="button" class="wf-tab is-active" onclick="setWfTab(0, this)">1. Capture from Outlook</button>
+        <button type="button" class="wf-tab is-active" onclick="setWfTab(0, this)">1. Capture &amp; Prioritize</button>
         <button type="button" class="wf-tab" onclick="setWfTab(1, this)">2. Track &amp; Follow Up</button>
         <button type="button" class="wf-tab" onclick="setWfTab(2, this)">3. Review &amp; Close</button>
       </div>
 
       <div class="wf-panel" id="wf-panel-0">
         <div>
-          <h3>Morning Email Triage</h3>
-          <p>Every morning at 9:00 AM, Work Pulse scans your Inbox for key threads where you are CC'd or asked to track an item.</p>
+          <h3>Fast Capture &amp; Prioritization</h3>
+          <p>Log tasks with primary and secondary owners, due dates, and priority flags so every team call and handoff is captured in seconds.</p>
           <ul class="wf-bullets">
-            <li>&bull; Subject becomes the Task Title automatically</li>
-            <li>&bull; First recipient in "To" becomes Primary Assignee</li>
-            <li>&bull; Due dates like "by EOD" or "by Friday" are auto-detected</li>
-            <li>&bull; Bulk approve or dismiss on the Email Approvals page</li>
+            <li>&bull; Tag items with KP (Key Priorities), VP, or HD flags</li>
+            <li>&bull; Break deliverables into inline checklists</li>
+            <li>&bull; Spot peak load days with the 5-color 14-day heatmap</li>
+            <li>&bull; Filter instantly by owner, date, flag, or search</li>
           </ul>
         </div>
         <div class="wf-card-demo">
-          [09:00 AM SYNC] Scanned 120 emails<br>
-          &rarr; Match: CC'd on leadership thread<br>
-          &rarr; Title: Finalize Q2 Launch Deck<br>
-          &rarr; Assignee: Alex Rivera<br>
-          &rarr; Detected Due: Today (by EOD)<br>
-          [Status: Ready for Approval]
+          [NEW TASK] Finalize Q2 Launch Deck<br>
+          &rarr; Primary Owner: Alex Rivera<br>
+          &rarr; Flags: [KP] [HD]<br>
+          &rarr; Due Date: Tomorrow<br>
+          &rarr; Checklist: 0/3 items<br>
+          [Status: To Do]
         </div>
       </div>
 
       <div class="wf-panel hidden" id="wf-panel-1">
         <div>
           <h3>Zero-Drop Execution</h3>
-          <p>Manage active tasks with inline checklists, follow-up logs, and automatic reply detection so nothing slips through the cracks.</p>
+          <p>Manage active tasks with follow-up date logs, checklist progress bars, and automatic rollover so nothing slips through the cracks.</p>
           <ul class="wf-bullets">
-            <li>&bull; Live reply badges when assignees respond in Outlook</li>
+            <li>&bull; Log follow-up history notes inside every task</li>
             <li>&bull; 11 PM auto-rollover keeps missed dates visible</li>
             <li>&bull; Put paused items On Hold until further notice</li>
           </ul>
@@ -920,7 +919,7 @@
           [CARD] Finalize Q2 Launch Deck<br>
           &bull; Owner: Alex Rivera<br>
           &bull; Checklist: [x] Draft slides [ ] Review metrics<br>
-          &bull; &#128172; Reply: Alex Rivera ("Updated deck")<br>
+          &bull; Follow-up Log: 2 updates recorded<br>
           &bull; Next Follow-up: Tomorrow
         </div>
       </div>
@@ -948,12 +947,12 @@
   <!-- Bottom CTA -->
   <section class="cta-banner">
     <h2>Ready to jump into your workspace?</h2>
-    <p>Sign in with your environment passcode to access your live board, email approvals, and analytics.</p>
+    <p>Sign in with your environment passcode to access your live board, 3D Mini Office, and analytics.</p>
     <button type="button" class="btn-primary-lg" onclick="handleLoginClick()">Log In to Work Pulse &rarr;</button>
   </section>
 
   <footer>
-    <div>Work Pulse &bull; Built for Executive Follow-Up Management &bull; Powered by Firebase &amp; Classic Outlook</div>
+    <div>Work Pulse &bull; Built for Executive Follow-Up Management &bull; Powered by Firebase Realtime Sync</div>
     <div style="margin-top:8px;font-weight:600;color:var(--periwinkle);">Made with Meow Energy</div>
   </footer>
 
