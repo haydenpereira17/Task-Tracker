@@ -918,6 +918,7 @@
     .folder-card.stage-inprogress { border-left-color: #38bdf8; }
     .folder-card.stage-urgent { border-left-color: #ff4d67; }
     .folder-card.stage-done { border-left-color: #34d399; opacity: 0.78; }
+    .folder-card.stage-onhold { border-left-color: #f59e0b; opacity: 0.86; }
 
     .folder-card.is-highlighted {
       border-color: #38bdf8;
@@ -953,6 +954,7 @@
 
     .tag-inprogress { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
     .tag-todo { background: rgba(231, 184, 99, 0.18); color: #fde68a; border: 1px solid rgba(231, 184, 99, 0.4); }
+    .tag-onhold { background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.42); }
     .tag-done { background: rgba(52, 211, 153, 0.16); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.38); }
 
     .folder-card-meta {
@@ -974,6 +976,7 @@
 
     .flag-vp { background: rgba(255, 59, 92, 0.22); color: #ff9eb0; border: 1px solid rgba(255, 59, 92, 0.5); }
     .flag-hd { background: rgba(245, 158, 11, 0.2); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.5); }
+    .flag-kp { background: rgba(168, 85, 247, 0.22); color: #e9d5ff; border: 1px solid rgba(192, 132, 252, 0.55); }
     .flag-2nd { background: rgba(137, 170, 230, 0.16); color: var(--pace-periwinkle); }
 
     .folder-card-desc {
@@ -1701,7 +1704,7 @@
   }
 
   function isTaskOverdue(t) {
-    if (!t || !t.date || t.status === 'done') return false;
+    if (!t || !t.date || t.status === 'done' || t.status === 'onhold') return false;
     return t.date < getLocalYmd();
   }
 
@@ -1712,7 +1715,7 @@
   function buildWorkerBuckets(tasks) {
     const map = new Map();
     TEAM_MEMBERS.forEach(name => {
-      map.set(name, { name, inprogress: [], todo: [], done: [] });
+      map.set(name, { name, inprogress: [], todo: [], onhold: [], done: [] });
     });
 
     tasks.forEach(t => {
@@ -1723,10 +1726,11 @@
       if (includeSecondary && p2 && p2 !== p1) owners.push({ name: p2, isSecondary: true });
 
       owners.forEach(({ name, isSecondary }) => {
-        if (!map.has(name)) map.set(name, { name, inprogress: [], todo: [], done: [] });
+        if (!map.has(name)) map.set(name, { name, inprogress: [], todo: [], onhold: [], done: [] });
         const bucket = map.get(name);
         const item = { ...t, _isSecondary: isSecondary };
         if (t.status === 'inprogress') bucket.inprogress.push(item);
+        else if (t.status === 'onhold') bucket.onhold.push(item);
         else if (t.status === 'done') bucket.done.push(item);
         else bucket.todo.push(item);
       });
@@ -1873,9 +1877,15 @@
       const urgent = Boolean(t.vpFollowup) || overdue;
       const stageCls = t.status === 'done'
         ? 'stage-done'
-        : (urgent ? 'stage-urgent' : (t.status === 'inprogress' ? 'stage-inprogress' : ''));
-      const stageLabel = t.status === 'inprogress' ? (t.pendingFeedback ? 'V1 Sent' : 'In Progress') : (t.status === 'done' ? 'Done' : 'To Do');
-      const tagCls = t.status === 'inprogress' ? 'tag-inprogress' : (t.status === 'done' ? 'tag-done' : 'tag-todo');
+        : (t.status === 'onhold'
+            ? 'stage-onhold'
+            : (urgent ? 'stage-urgent' : (t.status === 'inprogress' ? 'stage-inprogress' : '')));
+      const stageLabel = t.status === 'inprogress'
+        ? (t.pendingFeedback ? 'V1 Sent' : 'In Progress')
+        : (t.status === 'onhold' ? 'On Hold' : (t.status === 'done' ? 'Done' : 'To Do'));
+      const tagCls = t.status === 'inprogress'
+        ? 'tag-inprogress'
+        : (t.status === 'onhold' ? 'tag-onhold' : (t.status === 'done' ? 'tag-done' : 'tag-todo'));
       const highlighted = selectedTaskId && selectedTaskId === t.id ? 'is-highlighted' : '';
       const desc = (t.description || '').trim();
       const descSnippet = desc.length > 120 ? desc.slice(0, 120) + '…' : desc;
@@ -1890,6 +1900,7 @@
             ${t.date ? `<span>${overdue ? 'Overdue' : 'Due'} ${escapeHtml(t.date)}</span>` : '<span>No due date</span>'}
             ${t.vpFollowup ? '<span class="flag-chip flag-vp">VP</span>' : ''}
             ${t.hardDeadline ? '<span class="flag-chip flag-hd">HD</span>' : ''}
+            ${t.keyPriority ? '<span class="flag-chip flag-kp">KP</span>' : ''}
             ${t._isSecondary ? '<span class="flag-chip flag-2nd">2nd Owner</span>' : ''}
           </div>
           ${descSnippet ? `<div class="folder-card-desc">${escapeHtml(descSnippet)}</div>` : ''}
@@ -1901,6 +1912,10 @@
     if (worker.openTasks.length > 0) {
       parts.push(`<div class="dossier-section-label"><span>Active Desk Pile</span><span>${worker.openTasks.length} folder${worker.openTasks.length === 1 ? '' : 's'}</span></div>`);
       worker.openTasks.forEach(t => parts.push(renderCard(t)));
+    }
+    if (worker.onhold && worker.onhold.length > 0) {
+      parts.push(`<div class="dossier-section-label" style="margin-top:6px;"><span>On Hold</span><span>${worker.onhold.length} paused</span></div>`);
+      worker.onhold.forEach(t => parts.push(renderCard(t)));
     }
     if (showDoneStack && worker.done.length > 0) {
       parts.push(`<div class="dossier-section-label" style="margin-top:6px;"><span>Done Folder Tray</span><span>${worker.done.length} cleared</span></div>`);
@@ -2618,6 +2633,7 @@
         done++;
         continue;
       }
+      if (t.status === 'onhold') continue;
       if (t.status === 'inprogress') inprog++;
       else todo++;
       const isOd = isTaskOverdue(t);
@@ -7798,17 +7814,17 @@
     }
 
     if (q.includes('overdue') || q.includes('late') || q.includes('missed')) {
-      const odList = rawTasks.filter(t => t.status !== 'done' && isTaskOverdue(t));
+      const odList = rawTasks.filter(t => t.status !== 'done' && t.status !== 'onhold' && isTaskOverdue(t));
       if (odList.length === 0) return 'Zero overdue tasks right now — everything is on schedule!';
       const lines = odList.slice(0, 5).map(t => `• ${t.title || 'Untitled'} (${t.person || 'Unassigned'}, due ${t.date || 'n/a'})`).join('\n');
       return `There are ${odList.length} overdue tasks:\n${lines}${odList.length > 5 ? `\n…and ${odList.length - 5} more.` : ''}`;
     }
 
-    if (q.includes('vp') || q.includes('follow') || q.includes('urgent') || q.includes('hard')) {
-      const vpList = rawTasks.filter(t => t.status !== 'done' && (t.vpFollowup || t.hardDeadline));
-      if (vpList.length === 0) return 'No open VP follow-up or hard-deadline tasks right now.';
+    if (q.includes('vp') || q.includes('kp') || q.includes('follow') || q.includes('urgent') || q.includes('hard')) {
+      const vpList = rawTasks.filter(t => t.status !== 'done' && t.status !== 'onhold' && (t.vpFollowup || t.hardDeadline || t.keyPriority));
+      if (vpList.length === 0) return 'No open VP, KP, or hard-deadline tasks right now.';
       const lines = vpList.slice(0, 5).map(t => `• ${t.title || 'Untitled'} (${t.person || 'Unassigned'})`).join('\n');
-      return `Priority VP / Hard Deadline tasks (${vpList.length}):\n${lines}`;
+      return `Priority VP / KP / Hard Deadline tasks (${vpList.length}):\n${lines}`;
     }
 
     if (q.includes('busy') || q.includes('busiest') || q.includes('workload') || q.includes('most')) {
