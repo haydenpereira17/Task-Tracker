@@ -1528,8 +1528,11 @@
 
   firebase.initializeApp(firebaseConfig);
   const db = firebase.database();
-  const tasksRef = db.ref('tasks');
-  const deletedTasksRef = db.ref('deletedTasks');
+  let activeWorkspaceId = 'main';
+  try { activeWorkspaceId = sessionStorage.getItem('workpulse_workspace_id') || 'main'; } catch (e) {}
+  const tasksPathPrefix = (activeWorkspaceId === 'main') ? '' : ('workspaces/' + activeWorkspaceId + '/');
+  const tasksRef = db.ref(tasksPathPrefix + 'tasks');
+  const deletedTasksRef = db.ref(tasksPathPrefix + 'deletedTasks');
 
   let rawTasks = [];
   let rawDeletedTasks = [];
@@ -2120,10 +2123,24 @@
 
   window.addEventListener('pagehide', stopSessionPresence);
 
-  function startAnalyticsApp(role = 'full') {
+  async function startAnalyticsApp(role = 'full') {
     if (role !== 'full') return;
+    let planTier = (activeWorkspaceId === 'main') ? 'pro' : (sessionStorage.getItem('workpulse_plan') || 'free');
+    if (activeWorkspaceId !== 'main') {
+      try {
+        const snap = await db.ref('userPlans/' + activeWorkspaceId + '/tier').once('value');
+        if (snap.val()) planTier = snap.val();
+      } catch (e) {}
+    }
     document.getElementById('analytics-auth-gate').classList.add('hidden');
     document.getElementById('analytics-shell').classList.remove('hidden');
+    if (planTier !== 'pro') {
+      const mainEl = document.querySelector('#analytics-shell main');
+      if (mainEl) {
+        mainEl.innerHTML = `<div style="max-width:520px;margin:64px auto;padding:32px;background:rgba(7,38,58,0.72);border:1px solid rgba(56,189,248,0.45);border-radius:18px;text-align:center;"><h2 style="font-size:1.3rem;margin-bottom:10px;">Analytics is a Full Access Feature</h2><p style="color:#bacde4;font-size:0.9rem;margin-bottom:20px;">Free plans include up to 15 tasks on the Kanban board. Upgrade to Full Access (INR 199/mo) to unlock Analytics and Deleted Tasks restore.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;"><a href="app.html" style="padding:10px 16px;border-radius:10px;border:1px solid rgba(137,170,230,0.4);color:#fff;text-decoration:none;font-weight:600;font-size:0.86rem;">&larr; Back to Board</a><a href="pricing.html" style="padding:10px 18px;border-radius:10px;background:linear-gradient(135deg,#0471a6,#0ea5e9);color:#fff;text-decoration:none;font-weight:700;font-size:0.86rem;">Upgrade &mdash; INR 199/mo &rarr;</a></div></div>`;
+      }
+      return;
+    }
     const viewPill = document.getElementById('view-only-pill');
     if (viewPill) viewPill.classList.add('hidden');
     startSessionPresence('full', 'analytics');
