@@ -9,6 +9,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -963,9 +966,20 @@
     <div class="login-modal" role="dialog" aria-modal="true" aria-labelledby="login-modal-title">
       <button type="button" class="modal-close" onclick="closeLoginModal()" aria-label="Close">&times;</button>
       <h2 id="login-modal-title">Log In to Environment</h2>
-      <p>Enter your Work Pulse passcode to launch your live task board.</p>
-      <input type="password" id="login-passcode" class="login-input" placeholder="••••" autocomplete="off" onkeydown="if(event.key==='Enter')submitLogin()" />
-      <button type="button" class="login-submit" onclick="submitLogin()">Enter Workspace &rarr;</button>
+      <div style="display:flex;gap:8px;margin-bottom:16px;">
+        <button type="button" id="tab-auth-pro" onclick="switchLoginMode('pro')" style="flex:1;padding:7px 10px;border-radius:8px;border:1px solid rgba(56,189,248,0.55);background:rgba(4,113,166,0.35);color:#fff;font-size:0.78rem;font-weight:700;cursor:pointer;">Passcode (Pro)</button>
+        <button type="button" id="tab-auth-free" onclick="switchLoginMode('free')" style="flex:1;padding:7px 10px;border-radius:8px;border:1px solid rgba(137,170,230,0.22);background:rgba(5,19,31,0.55);color:#bacde4;font-size:0.78rem;font-weight:700;cursor:pointer;">Free Account (15 Tasks)</button>
+      </div>
+      <div id="login-panel-pro">
+        <p>Enter your Work Pulse passcode to launch your live task board.</p>
+        <input type="password" id="login-passcode" class="login-input" placeholder="••••" autocomplete="off" onkeydown="if(event.key==='Enter')submitLogin()" />
+        <button type="button" class="login-submit" onclick="submitLogin()">Enter Workspace &rarr;</button>
+      </div>
+      <div id="login-panel-free" class="hidden">
+        <p>Enter your email or workspace name to start or resume a Free plan (up to 15 tasks).</p>
+        <input type="text" id="login-free-email" class="login-input" style="letter-spacing:normal;font-family:inherit;font-size:0.9rem;" placeholder="you@company.com" autocomplete="email" onkeydown="if(event.key==='Enter')submitFreeLogin()" />
+        <button type="button" id="free-login-submit" class="login-submit" onclick="submitFreeLogin()">Launch Free Workspace &rarr;</button>
+      </div>
       <div id="login-error" class="login-error"></div>
     </div>
   </div>
@@ -975,6 +989,69 @@
     const VIEW_PASS_HASH = 'b5edd2d5';
     const SESSION_KEY = 'workpulse_unlocked';
     const ROLE_SESSION_KEY = 'workpulse_role';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB6n_Q4AfuJNqLqa6on7fSFglWNBggALNc",
+      authDomain: "task-tracker-c83ed.firebaseapp.com",
+      databaseURL: "https://task-tracker-c83ed-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "task-tracker-c83ed",
+      storageBucket: "task-tracker-c83ed.firebasestorage.app",
+      messagingSenderId: "896706293913",
+      appId: "1:896706293913:web:61d483ad63f510cf0c4808"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    function switchLoginMode(mode) {
+      const isFree = (mode === 'free');
+      document.getElementById('login-panel-pro').classList.toggle('hidden', isFree);
+      document.getElementById('login-panel-free').classList.toggle('hidden', !isFree);
+      document.getElementById('tab-auth-pro').style.background = isFree ? 'rgba(5,19,31,0.55)' : 'rgba(4,113,166,0.35)';
+      document.getElementById('tab-auth-pro').style.borderColor = isFree ? 'rgba(137,170,230,0.22)' : 'rgba(56,189,248,0.55)';
+      document.getElementById('tab-auth-pro').style.color = isFree ? '#bacde4' : '#fff';
+      document.getElementById('tab-auth-free').style.background = isFree ? 'rgba(4,113,166,0.35)' : 'rgba(5,19,31,0.55)';
+      document.getElementById('tab-auth-free').style.borderColor = isFree ? 'rgba(56,189,248,0.55)' : 'rgba(137,170,230,0.22)';
+      document.getElementById('tab-auth-free').style.color = isFree ? '#fff' : '#bacde4';
+      document.getElementById('login-error').textContent = '';
+      setTimeout(() => document.getElementById(isFree ? 'login-free-email' : 'login-passcode').focus(), 40);
+    }
+
+    async function submitFreeLogin() {
+      const inp = document.getElementById('login-free-email');
+      const err = document.getElementById('login-error');
+      const btn = document.getElementById('free-login-submit');
+      const raw = (inp ? inp.value : '').trim();
+      const slug = raw.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+      if (!slug || slug.length < 2) {
+        err.textContent = 'Enter a valid email or workspace name (at least 2 characters).';
+        return;
+      }
+      if (slug === 'main') {
+        err.textContent = 'Reserved workspace name. Use Passcode (Pro) or pick another name.';
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'Opening…';
+      try {
+        const planRef = db.ref('userPlans/' + slug);
+        const snap = await planRef.once('value');
+        let planData = snap.val();
+        if (!planData) {
+          planData = { email: raw, tier: 'free', taskLimit: 15, createdAt: new Date().toISOString() };
+          await planRef.set(planData);
+        }
+        const tier = (planData.tier === 'pro') ? 'pro' : 'free';
+        sessionStorage.setItem(SESSION_KEY, PASS_HASH);
+        sessionStorage.setItem(ROLE_SESSION_KEY, 'full');
+        sessionStorage.setItem('workpulse_workspace_id', slug);
+        sessionStorage.setItem('workpulse_plan', tier);
+        window.location.href = 'app.html';
+      } catch (e) {
+        err.textContent = 'Could not connect to workspace service. Please try again.';
+        btn.disabled = false;
+        btn.textContent = 'Launch Free Workspace →';
+      }
+    }
 
     function hashPassword(str) {
       let h = 2166136261;
@@ -1084,6 +1161,8 @@
       try {
         sessionStorage.setItem(SESSION_KEY, h);
         sessionStorage.setItem(ROLE_SESSION_KEY, role);
+        sessionStorage.setItem('workpulse_workspace_id', 'main');
+        sessionStorage.setItem('workpulse_plan', 'pro');
       } catch (e) {}
       window.location.href = 'app.html';
     }
