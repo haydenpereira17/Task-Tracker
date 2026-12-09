@@ -3908,6 +3908,15 @@
           <span>Recurring</span>
           <span class="rec-count-badge hidden" id="header-rec-count">0</span>
         </button>
+
+        <button type="button" class="btn-recurring-menu" onclick="signOutToLanding()" title="Lock session and return to landing page" style="border-color:rgba(185,22,46,0.42);background:rgba(185,22,46,0.14);color:#fecdd3;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+          <span>Lock</span>
+        </button>
       </div>
 
       <div class="nav-menu-wrap" id="header-nav-menu">
@@ -3923,15 +3932,6 @@
             <span class="nav-menu-meta">
               <span class="nav-menu-title">Mini Office</span>
               <span class="nav-menu-sub">3D retro cubicle grid</span>
-            </span>
-          </a>
-          <a href="approvals.html" class="nav-menu-item nav-full-only" role="menuitem">
-            <span class="nav-menu-icon" aria-hidden="true">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
-            </span>
-            <span class="nav-menu-meta">
-              <span class="nav-menu-title">Email Approvals <span id="nav-approvals-badge" style="display:none;margin-left:6px;padding:1px 6px;border-radius:999px;font-size:0.68rem;background:rgba(245,158,11,0.2);border:1px solid rgba(245,158,11,0.45);color:#fbbf24;">0</span></span>
-              <span class="nav-menu-sub">Karishma follow-up queue</span>
             </span>
           </a>
           <a href="features.html" class="nav-menu-item" role="menuitem">
@@ -4536,18 +4536,6 @@
     const tasksRef = db.ref('tasks');
     const recurringRef = db.ref('recurringTasks');
     const deletedTasksRef = db.ref('deletedTasks');
-    db.ref('pendingEmailTasks').on('value', snap => {
-      const badge = document.getElementById('nav-approvals-badge');
-      if (!badge) return;
-      const val = snap.val() || {};
-      const count = Object.values(val).filter(x => x && (x.status || 'pending') === 'pending').length;
-      if (count > 0) {
-        badge.textContent = count;
-        badge.style.display = 'inline-block';
-      } else {
-        badge.style.display = 'none';
-      }
-    });
 
     const syncStatusEl = document.getElementById('sync-status');
     const syncPillEl = document.getElementById('sync-pill');
@@ -4976,6 +4964,11 @@
           }, 280);
         }
       }
+    }
+
+    function signOutToLanding() {
+      lockApp();
+      window.location.href = 'index.html';
     }
 
     function lockApp() {
