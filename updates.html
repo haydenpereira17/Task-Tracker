@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Work Pulse — Updates &amp; Version History</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #05131f;
+      --bg-card: rgba(7, 38, 58, 0.56);
+      --ocean: #0471a6;
+      --periwinkle: #89aae6;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --purple: #c084fc;
+      --rose: #ff94a1;
+      --border: rgba(137, 170, 230, 0.2);
+      --border-strong: rgba(137, 170, 230, 0.38);
+      --text: #ffffff;
+      --muted: #bacde4;
+      --faint: rgba(203, 217, 239, 0.56);
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 18% 98%, rgba(4, 113, 166, 0.36), transparent 46%),
+        radial-gradient(circle at 85% 90%, rgba(137, 170, 230, 0.18), transparent 40%),
+        linear-gradient(180deg, #030b14 0%, #05131f 45%, #092c46 100%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    .hidden { display: none !important; }
+
+    #pulse-wave-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(18px);
+      background: rgba(5, 19, 31, 0.82);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-name {
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-ver {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.38);
+      color: var(--emerald);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .nav-links a:hover, .nav-links a.is-active { color: #fff; }
+    .nav-links a.is-active { font-weight: 700; }
+
+    @media (max-width: 760px) {
+      .nav-links { display: none; }
+    }
+
+    .btn-login-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 18px;
+      border-radius: 10px;
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      background: linear-gradient(135deg, var(--ocean), #0284c7);
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 46px 22px 72px;
+    }
+
+    .page-header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+
+    .kicker {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #7dd3fc;
+      background: rgba(4, 113, 166, 0.2);
+      border: 1px solid rgba(56, 189, 248, 0.36);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .page-header h1 {
+      font-size: clamp(1.9rem, 4vw, 2.9rem);
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      margin-bottom: 10px;
+    }
+
+    .page-header p {
+      color: var(--muted);
+      max-width: 620px;
+      margin: 0 auto;
+      font-size: 0.96rem;
+    }
+
+    /* Controls */
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+      padding: 14px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      backdrop-filter: blur(12px);
+    }
+
+    .filter-pills {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .filter-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(5, 19, 31, 0.6);
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .filter-pill:hover { color: #fff; border-color: var(--border-strong); }
+    .filter-pill.is-active {
+      background: rgba(4, 113, 166, 0.35);
+      border-color: var(--periwinkle);
+      color: #fff;
+    }
+
+    .search-input {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: rgba(5, 19, 31, 0.75);
+      color: #fff;
+      font-size: 0.84rem;
+      min-width: 220px;
+      outline: none;
+    }
+
+    .search-input:focus { border-color: #38bdf8; }
+
+    /* Timeline */
+    .timeline {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      padding-left: 26px;
+      border-left: 2px solid rgba(137, 170, 230, 0.22);
+    }
+
+    .release-card {
+      position: relative;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px 24px;
+      backdrop-filter: blur(12px);
+      transition: border-color 0.15s;
+    }
+
+    .release-card:hover { border-color: var(--border-strong); }
+
+    .release-card::before {
+      content: "";
+      position: absolute;
+      left: -34px;
+      top: 26px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #05131f;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+    }
+
+    .release-card.is-latest::before {
+      background: var(--emerald);
+      box-shadow: 0 0 14px rgba(52, 211, 153, 0.85);
+    }
+
+    .release-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .release-ver-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .ver-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #7dd3fc;
+    }
+
+    .ver-badge.is-latest {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(52, 211, 153, 0.45);
+      color: var(--emerald);
+    }
+
+    .release-title {
+      font-size: 1.12rem;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+    }
+
+    .release-date {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--faint);
+    }
+
+    .release-summary {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .change-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .change-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.86rem;
+      color: #e2ecf9;
+    }
+
+    .tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 5px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .tag-new { background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(52, 211, 153, 0.36); color: var(--emerald); }
+    .tag-office { background: rgba(168, 85, 247, 0.16); border: 1px solid rgba(192, 132, 252, 0.38); color: var(--purple); }
+    .tag-security { background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(251, 191, 36, 0.4); color: var(--amber); }
+    .tag-fix { background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.36); color: #7dd3fc; }
+
+    /* Live GitHub Commits */
+    .commits-card {
+      margin-top: 40px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px 24px;
+    }
+
+    .commits-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .commits-head h2 {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .commits-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .commit-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 12px;
+      background: rgba(5, 19, 31, 0.55);
+      border: 1px solid rgba(137, 170, 230, 0.14);
+      border-radius: 10px;
+      font-size: 0.82rem;
+      flex-wrap: wrap;
+    }
+
+    .commit-msg { color: #e2ecf9; flex: 1; min-width: 220px; }
+    .commit-sha {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: #7dd3fc;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+    .commit-sha:hover { background: rgba(56, 189, 248, 0.24); }
+    .commit-date {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--faint);
+    }
+
+    footer {
+      position: relative;
+      z-index: 1;
+      border-top: 1px solid var(--border);
+      padding: 24px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--faint);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="pulse-wave-canvas" aria-hidden="true"></canvas>
+
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="index.html" class="nav-brand">
+        <span class="brand-name">Work Pulse</span>
+        <span class="brand-ver">v1.56.0</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Changelog Navigation">
+        <a href="index.html">Home</a>
+        <a href="index.html#features">Features</a>
+        <a href="updates.html" class="is-active">Updates</a>
+        <a href="features.html">Feature Guide</a>
+      </nav>
+
+      <div>
+        <a href="app.html" id="top-workspace-btn" class="btn-login-nav">
+          <span id="top-workspace-label">Open Workspace</span>
+          <span>&rarr;</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <span class="kicker">Release Notes &amp; Changelog</span>
+      <h1>What&rsquo;s New in Work Pulse</h1>
+      <p>Track every feature release, 3D Mini Office upgrade, security hardening update, and workflow improvement shipped to Work Pulse.</p>
+    </div>
+
+    <div class="controls-bar">
+      <div class="filter-pills">
+        <button type="button" class="filter-pill is-active" onclick="setCatFilter('all', this)">All Updates</button>
+        <button type="button" class="filter-pill" onclick="setCatFilter('new', this)">New Features</button>
+        <button type="button" class="filter-pill" onclick="setCatFilter('office', this)">3D Mini Office</button>
+        <button type="button" class="filter-pill" onclick="setCatFilter('security', this)">Security</button>
+        <button type="button" class="filter-pill" onclick="setCatFilter('fix', this)">Fixes &amp; Polish</button>
+      </div>
+      <input type="search" id="changelog-search" class="search-input" placeholder="Search versions or features…" oninput="renderReleases()" />
+    </div>
+
+    <section id="timeline" class="timeline" aria-label="Version History"></section>
+
+    <section class="commits-card" aria-label="Live Repository Commit Log">
+      <div class="commits-head">
+        <h2>Live GitHub Commit Feed</h2>
+        <span class="release-date" id="commits-status">Loading latest commits…</span>
+      </div>
+      <div id="commits-list" class="commits-list"></div>
+    </section>
+  </main>
+
+  <footer>
+    <div>Work Pulse &bull; Release Notes &amp; Version History</div>
+    <div style="margin-top:8px;font-weight:600;color:var(--periwinkle);">Made with Meow Energy</div>
+  </footer>
+
+  <script>
+    const RELEASES = [
+      {
+        version: 'v1.56.0',
+        latest: true,
+        date: 'Dec 09, 2026',
+        title: 'Updates Page, Checklist Editing & Security Hardening',
+        summary: 'Public changelog & version history, inline checklist editing, cross-page On Hold/KP parity, and removal of plaintext admin passcode literals.',
+        items: [
+          { cat: 'new', label: 'New', text: 'Added this public Updates & Version History page (updates.html) with searchable release notes and a live GitHub commit feed.' },
+          { cat: 'new', label: 'New', text: 'Added an inline Edit pencil icon on every checklist item inside expanded task cards (press Enter to save or Esc to cancel).' },
+          { cat: 'security', label: 'Security', text: 'Removed plain-text admin passcode strings from features.html, app.html, and sessions.html.' },
+          { cat: 'office', label: '3D Office', text: 'Updated 3D Mini Office buckets, overdue detection, and Dossier to recognize On Hold tasks and display purple KP badges.' },
+          { cat: 'fix', label: 'Fix', text: 'Added On Hold stage filtering and counts to Analytics Deleted Tasks, added a Lock button in app.html header, and synced navigation menus across all pages.' }
+        ]
+      },
+      {
+        version: 'v1.55.0',
+        date: 'Dec 03, 2026',
+        title: 'Key Priorities (KP) Call Flag & Filter',
+        summary: 'Quickly isolate follow-ups raised during Key Priorities calls across creation, editing, and board filtering.',
+        items: [
+          { cat: 'new', label: 'New', text: 'Added purple KP checkbox to the Add Task form and Edit Task modal.' },
+          { cat: 'new', label: 'New', text: 'Added KP corner badge on task cards and a one-click KP filter pill with live open count.' }
+        ]
+      },
+      {
+        version: 'v1.54.0',
+        date: 'Dec 02, 2026',
+        title: '3D Office VP Runners & 3-Attempt Lockout',
+        summary: 'Animated VP delivery runners with rolling trolleys in the 3D Mini Office plus brute-force login protection.',
+        items: [
+          { cat: 'office', label: '3D Office', text: 'Added 2 animated VP office boys (Arjun & Kabir) pushing rolling mail trolleys loaded with crimson VP folders from Karishma\'s cabin to assignee desks.' },
+          { cat: 'security', label: 'Security', text: 'Added a 3-incorrect-passcode lockout that freezes that browser instance for 60 seconds with a live countdown across all Work Pulse pages.' }
+        ]
+      },
+      {
+        version: 'v1.53.0',
+        date: 'Dec 01, 2026',
+        title: 'Product Website, Top-Right Login & Checklists',
+        summary: 'Launched the public Work Pulse landing page with direct environment sign-in and lightweight subtasks on every card.',
+        items: [
+          { cat: 'new', label: 'New', text: 'Built the ClickUp-style Work Pulse product landing page (index.html) with subtle animated silk pulse waves and a top-right Log In modal redirecting to app.html.' },
+          { cat: 'new', label: 'New', text: 'Added Lightweight Subtasks / Checklists inside task cards with progress bars and collapsed ☑ done/total badges.' }
+        ]
+      },
+      {
+        version: 'v1.52.0',
+        date: 'Dec 01, 2026',
+        title: 'On Hold Category & 4-Lane Kanban Board',
+        summary: 'Dedicated lane for tasks paused until further notice without inflating overdue counts or triggering 11 PM rollover.',
+        items: [
+          { cat: 'new', label: 'New', text: 'Expanded the Kanban grid to 4 lanes (To Do, In Progress, On Hold, Completed) with an amber On Hold counter and quick ⏸ Hold move buttons.' },
+          { cat: 'fix', label: 'Fix', text: 'Excluded On Hold tasks from overdue flags, 11 PM auto-rollover, the 14-day heatmap, and the open-tasks-by-owner strip.' }
+        ]
+      },
+      {
+        version: 'v1.51.0',
+        date: 'Nov 30, 2026',
+        title: '5-Color Fluid 14-Day Workload Heatmap',
+        summary: 'Expanded workload density visualization for clearer mid-week bottlenecks.',
+        items: [
+          { cat: 'new', label: 'New', text: 'Upgraded the 14-day heatmap from 4 to 5 intensity colors (0, 1, 2, 3, and 4+ open tasks) introducing an amber/orange tier before crimson.' }
+        ]
+      },
+      {
+        version: 'v1.49.2',
+        date: 'Nov 2026',
+        title: 'Work Pulse Core Platform',
+        summary: 'Foundation release of the Work Pulse executive follow-up tracker.',
+        items: [
+          { cat: 'new', label: 'Core', text: 'Kanban board with primary & secondary owners, V1 Sent / Pending Feedback version tracking, and follow-up history logs.' },
+          { cat: 'new', label: 'Core', text: 'Recurring Schedules Engine, 11 PM Auto-Rollover with Hard Deadlines (HD), Analytics completion metrics, Deleted Tasks archive, and Live Sessions monitor.' },
+          { cat: 'office', label: '3D Office', text: '3D Retro Mini Office cubicle grid with Mochi the wandering office cat and after-hours cleaning crew.' }
+        ]
+      }
+    ];
+
+    let activeCat = 'all';
+
+    function esc(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function setCatFilter(cat, btn) {
+      activeCat = cat;
+      document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('is-active'));
+      if (btn) btn.classList.add('is-active');
+      renderReleases();
+    }
+
+    function renderReleases() {
+      const q = (document.getElementById('changelog-search').value || '').trim().toLowerCase();
+      const container = document.getElementById('timeline');
+
+      const filtered = RELEASES.map(rel => {
+        const items = rel.items.filter(it => {
+          if (activeCat !== 'all' && it.cat !== activeCat) return false;
+          if (!q) return true;
+          return rel.version.toLowerCase().includes(q)
+            || rel.title.toLowerCase().includes(q)
+            || rel.summary.toLowerCase().includes(q)
+            || it.text.toLowerCase().includes(q);
+        });
+        return { ...rel, items };
+      }).filter(rel => rel.items.length > 0);
+
+      if (filtered.length === 0) {
+        container.innerHTML = '<div class="release-card"><p class="release-summary" style="margin:0;">No updates match your search or category filter.</p></div>';
+        return;
+      }
+
+      const tagClassMap = { new: 'tag-new', office: 'tag-office', security: 'tag-security', fix: 'tag-fix' };
+      container.innerHTML = filtered.map(rel => `
+        <article class="release-card ${rel.latest ? 'is-latest' : ''}">
+          <div class="release-head">
+            <div class="release-ver-wrap">
+              <span class="ver-badge ${rel.latest ? 'is-latest' : ''}">${esc(rel.version)}${rel.latest ? ' · Latest' : ''}</span>
+              <h2 class="release-title">${esc(rel.title)}</h2>
+            </div>
+            <span class="release-date">${esc(rel.date)}</span>
+          </div>
+          <p class="release-summary">${esc(rel.summary)}</p>
+          <ul class="change-list">
+            ${rel.items.map(it => `
+              <li class="change-item">
+                <span class="tag ${tagClassMap[it.cat] || 'tag-fix'}">${esc(it.label)}</span>
+                <span>${esc(it.text)}</span>
+              </li>
+            `).join('')}
+          </ul>
+        </article>
+      `).join('');
+    }
+
+    async function loadRecentCommits() {
+      const statusEl = document.getElementById('commits-status');
+      const listEl = document.getElementById('commits-list');
+      try {
+        const resp = await fetch('https://api.github.com/repos/haydenpereira17/Task-Tracker/commits?per_page=12');
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const commits = await resp.json();
+        statusEl.textContent = 'Live from main (' + commits.length + ' recent)';
+        listEl.innerHTML = commits.map(c => {
+          const msg = (c.commit && c.commit.message ? c.commit.message.split('\n')[0] : 'Update');
+          const dt = c.commit && c.commit.author && c.commit.author.date
+            ? new Date(c.commit.author.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+            : '';
+          const sha = (c.sha || '').slice(0, 7);
+          return `
+            <div class="commit-row">
+              <a class="commit-sha" href="${esc(c.html_url)}" target="_blank" rel="noopener">${esc(sha)}</a>
+              <span class="commit-msg">${esc(msg)}</span>
+              <span class="commit-date">${esc(dt)}</span>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {
+        statusEl.textContent = 'Unavailable right now';
+        listEl.innerHTML = '<div class="commit-row"><span class="commit-msg">Could not reach GitHub API right now. See release notes above.</span></div>';
+      }
+    }
+
+    // Update top CTA label depending on session state
+    try {
+      if (sessionStorage.getItem('workpulse_unlocked')) {
+        document.getElementById('top-workspace-label').textContent = 'Back to Board';
+      } else {
+        document.getElementById('top-workspace-label').textContent = 'Log In';
+        document.getElementById('top-workspace-btn').href = 'index.html';
+      }
+    } catch (e) {}
+
+    renderReleases();
+    loadRecentCommits();
+
+    // Subtle background silk pulse waves
+    (function startPulseWaveCanvas() {
+      const canvas = document.getElementById('pulse-wave-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const state = { t: 0, mx: 0.5, my: 0.5 };
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { w, h };
+      }
+
+      let dims = resize();
+      window.addEventListener('resize', () => { dims = resize(); });
+      window.addEventListener('pointermove', e => {
+        if (window.innerWidth > 0 && window.innerHeight > 0) {
+          state.mx = e.clientX / window.innerWidth;
+          state.my = e.clientY / window.innerHeight;
+        }
+      });
+
+      const layers = [
+        { baseY: 0.54, amp: 32, freq: 0.0028, speed: 0.9, offset: 0, lw: 1.2, color: 'rgba(54, 133, 181, 0.22)' },
+        { baseY: 0.58, amp: 24, freq: 0.0036, speed: -0.7, offset: 1.4, lw: 1, color: 'rgba(137, 170, 230, 0.16)' },
+        { baseY: 0.51, amp: 18, freq: 0.0044, speed: 1.15, offset: 2.8, lw: 1, color: 'rgba(185, 22, 46, 0.18)' }
+      ];
+
+      function draw() {
+        const { w, h } = dims;
+        ctx.clearRect(0, 0, w, h);
+        state.t += 0.008;
+        const t = state.t;
+        const parallaxX = (state.mx - 0.5) * 40;
+        const parallaxY = (state.my - 0.5) * 24;
+
+        layers.forEach((layer, idx) => {
+          ctx.beginPath();
+          const yCenter = h * layer.baseY + parallaxY * (0.4 + idx * 0.2);
+          const phase = t * layer.speed + layer.offset;
+          for (let x = 0; x <= w; x += 12) {
+            const y = yCenter + Math.sin((x + parallaxX * (idx + 1) * 0.4) * layer.freq + phase) * layer.amp;
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = layer.color;
+          ctx.lineWidth = layer.lw;
+          ctx.stroke();
+        });
+
+        requestAnimationFrame(draw);
+      }
+      requestAnimationFrame(draw);
+    })();
+  </script>
+</body>
+</html>
