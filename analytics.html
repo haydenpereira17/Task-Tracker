@@ -1093,6 +1093,12 @@
       color: var(--nx-emerald);
     }
 
+    .stage-onhold {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.36);
+      color: #fbbf24;
+    }
+
     .deleted-when-wrap {
       display: flex;
       flex-direction: column;
@@ -1446,6 +1452,7 @@
                 <option value="all">All Stages</option>
                 <option value="todo">To Do</option>
                 <option value="inprogress">In Progress</option>
+                <option value="onhold">On Hold</option>
                 <option value="done">Done</option>
               </select>
               <span class="table-count" id="deleted-count-pill">0 deleted</span>
@@ -1785,6 +1792,7 @@
 
   function getStageMeta(status) {
     if (status === 'inprogress') return { label: 'In Progress', cls: 'stage-inprogress' };
+    if (status === 'onhold') return { label: 'On Hold', cls: 'stage-onhold' };
     if (status === 'done') return { label: 'Done', cls: 'stage-done' };
     return { label: 'To Do', cls: 'stage-todo' };
   }
@@ -1887,11 +1895,13 @@
         let recentCount = 0;
         let todoCount = 0;
         let ipCount = 0;
+        let onholdCount = 0;
         let doneCount = 0;
         sortedAll.forEach(item => {
           const dMs = parseTimestampMs(item.deletedAt);
           if (!isNaN(dMs) && dMs >= weekAgoMs) recentCount++;
           if (item.status === 'inprogress') ipCount++;
+          else if (item.status === 'onhold') onholdCount++;
           else if (item.status === 'done') doneCount++;
           else todoCount++;
         });
@@ -1901,6 +1911,7 @@
           <span class="del-stat-chip">Last 7 Days: <strong>${recentCount}</strong></span>
           <span class="del-stat-chip">To Do: <strong>${todoCount}</strong></span>
           <span class="del-stat-chip">In Progress: <strong>${ipCount}</strong></span>
+          <span class="del-stat-chip">On Hold: <strong>${onholdCount}</strong></span>
           <span class="del-stat-chip">Done: <strong>${doneCount}</strong></span>
         `;
       }
