@@ -1869,6 +1869,73 @@
       opacity: 0.55;
     }
 
+    .pro-lock-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.58rem;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(245, 158, 11, 0.2);
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      color: #fde68a;
+      margin-left: 4px;
+      vertical-align: middle;
+    }
+
+    .plan-pill-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-decoration: none;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.36);
+      color: #34d399;
+      white-space: nowrap;
+    }
+
+    .plan-pill-badge.is-free {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(251, 191, 36, 0.45);
+      color: #fbbf24;
+    }
+
+    .free-limit-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 9px 14px;
+      margin-bottom: 14px;
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.36);
+      color: #fde68a;
+      font-size: 0.8rem;
+    }
+
+    .free-limit-banner.is-maxed {
+      background: rgba(185, 22, 46, 0.18);
+      border-color: rgba(255, 59, 92, 0.55);
+      color: #fecdd3;
+    }
+
+    .free-upgrade-link {
+      padding: 5px 11px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #0471a6, #0ea5e9);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.75rem;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
     .subtask-edit,
     .subtask-del {
       background: none;
@@ -3926,6 +3993,8 @@
           <span id="sync-status">Synced</span>
         </div>
 
+        <a href="pricing.html" class="plan-pill-badge hidden" id="plan-status-pill" title="View plan &amp; limits">PRO</a>
+
         <span class="view-only-pill hidden" id="view-only-pill" title="View-only access (passcode 0000)">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
           <span>View Only</span>
@@ -3939,6 +4008,7 @@
           </svg>
           <span>Recurring</span>
           <span class="rec-count-badge hidden" id="header-rec-count">0</span>
+          <span class="pro-lock-tag hidden">PRO</span>
         </button>
       </div>
 
@@ -3948,12 +4018,12 @@
           <span class="nav-menu-bar"></span>
         </button>
         <div class="nav-menu-dropdown" id="header-nav-dropdown" role="menu">
-          <a href="office.html" class="nav-menu-item" role="menuitem">
+          <a href="office.html" class="nav-menu-item" role="menuitem" onclick="return guardProNav(event, '3D Mini Office')">
             <span class="nav-menu-icon" aria-hidden="true">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
             </span>
             <span class="nav-menu-meta">
-              <span class="nav-menu-title">Mini Office</span>
+              <span class="nav-menu-title">Mini Office <span class="pro-lock-tag hidden">PRO</span></span>
               <span class="nav-menu-sub">3D retro cubicle grid</span>
             </span>
           </a>
@@ -3979,7 +4049,7 @@
               <span class="nav-menu-sub">Release notes &amp; changelog</span>
             </span>
           </a>
-          <a href="analytics.html" class="nav-menu-item nav-analytics-link nav-full-only" role="menuitem">
+          <a href="analytics.html" class="nav-menu-item nav-analytics-link nav-full-only" role="menuitem" onclick="return guardProNav(event, 'Analytics')">
             <span class="nav-menu-icon" aria-hidden="true">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="18" y1="20" x2="18" y2="10"></line>
@@ -3988,7 +4058,7 @@
               </svg>
             </span>
             <span class="nav-menu-meta">
-              <span class="nav-menu-title">Analytics</span>
+              <span class="nav-menu-title">Analytics <span class="pro-lock-tag hidden">PRO</span></span>
               <span class="nav-menu-sub">Completion time metrics</span>
             </span>
           </a>
@@ -4066,8 +4136,10 @@
             <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
           </svg>
           <span>Recurring Tasks Menu</span>
+          <span class="pro-lock-tag hidden">PRO</span>
         </button>
       </div>
+      <div id="free-limit-banner" class="free-limit-banner hidden"></div>
 
       <div class="form-grid">
         <div class="field-group">
@@ -4093,8 +4165,8 @@
         </div>
 
         <div class="submit-cell">
-          <button type="button" class="btn-nx-primary" onclick="addTask()">
-            <span>Add Task</span>
+          <button type="button" id="btn-add-task" class="btn-nx-primary" onclick="addTask()">
+            <span id="btn-add-task-label">Add Task</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
           </button>
         </div>
@@ -4118,11 +4190,13 @@
           <input type="checkbox" id="task-hard-deadline" />
           <span class="hd-dot-sample" aria-hidden="true"></span>
           <span>HD</span>
+          <span class="pro-lock-tag hidden">PRO</span>
         </label>
         <label class="kp-check-pill" for="task-key-priority" title="Follow-up from Key Priorities call">
           <input type="checkbox" id="task-key-priority" />
           <span class="kp-dot-sample" aria-hidden="true"></span>
           <span>KP</span>
+          <span class="pro-lock-tag hidden">PRO</span>
         </label>
       </div>
     </section>
@@ -4289,11 +4363,13 @@
           <input type="checkbox" id="edit-hard-deadline" />
           <span class="hd-dot-sample" aria-hidden="true"></span>
           <span>HD (no rollover)</span>
+          <span class="pro-lock-tag hidden">PRO</span>
         </label>
         <label class="kp-check-pill" for="edit-key-priority" title="Follow-up from Key Priorities call">
           <input type="checkbox" id="edit-key-priority" />
           <span class="kp-dot-sample" aria-hidden="true"></span>
           <span>KP</span>
+          <span class="pro-lock-tag hidden">PRO</span>
         </label>
       </div>
 
@@ -4579,9 +4655,77 @@
 
     firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
-    const tasksRef = db.ref('tasks');
-    const recurringRef = db.ref('recurringTasks');
-    const deletedTasksRef = db.ref('deletedTasks');
+    const FREE_TASK_LIMIT = 15;
+    let activeWorkspaceId = 'main';
+    try { activeWorkspaceId = sessionStorage.getItem('workpulse_workspace_id') || 'main'; } catch (e) {}
+    let currentPlan = (activeWorkspaceId === 'main') ? 'pro' : 'free';
+    try {
+      const savedPlan = sessionStorage.getItem('workpulse_plan');
+      if (savedPlan === 'pro' || savedPlan === 'free') currentPlan = savedPlan;
+    } catch (e) {}
+    if (activeWorkspaceId === 'main') currentPlan = 'pro';
+
+    const tasksPathPrefix = (activeWorkspaceId === 'main') ? '' : ('workspaces/' + activeWorkspaceId + '/');
+    const tasksRef = db.ref(tasksPathPrefix + 'tasks');
+    const recurringRef = db.ref(tasksPathPrefix + 'recurringTasks');
+    const deletedTasksRef = db.ref(tasksPathPrefix + 'deletedTasks');
+    const userPlanRef = db.ref('userPlans/' + activeWorkspaceId);
+
+    function isFreePlan() {
+      return currentPlan === 'free';
+    }
+
+    function guardProNav(event, featureName) {
+      if (!isFreePlan()) return true;
+      if (event) event.preventDefault();
+      if (confirm(featureName + ' is available on Full Access (INR 199/mo).\n\nOpen Pricing page to upgrade?')) {
+        window.location.href = 'pricing.html';
+      }
+      return false;
+    }
+
+    function syncPlanGateUi() {
+      const free = isFreePlan();
+      const totalCount = allTasks.length;
+      const maxed = free && totalCount >= FREE_TASK_LIMIT;
+
+      const pill = document.getElementById('plan-status-pill');
+      if (pill) {
+        pill.classList.remove('hidden');
+        pill.classList.toggle('is-free', free);
+        pill.textContent = free ? `FREE · ${totalCount}/${FREE_TASK_LIMIT}` : 'PRO';
+      }
+
+      document.querySelectorAll('.pro-lock-tag').forEach(el => {
+        el.classList.toggle('hidden', !free);
+      });
+
+      const banner = document.getElementById('free-limit-banner');
+      if (banner) {
+        if (free) {
+          banner.classList.remove('hidden');
+          banner.classList.toggle('is-maxed', maxed);
+          banner.innerHTML = maxed
+            ? `<span><strong>Task limit reached (${totalCount}/${FREE_TASK_LIMIT}):</strong> Delete/archive older tasks or upgrade for unlimited tasks, KP, HD, Recurring, Analytics &amp; 3D Office.</span><a href="pricing.html" class="free-upgrade-link">Upgrade &mdash; INR 199/mo</a>`
+            : `<span><strong>Free Plan:</strong> ${totalCount} of ${FREE_TASK_LIMIT} tasks used. KP, HD, Recurring, Analytics &amp; 3D Office require Full Access.</span><a href="pricing.html" class="free-upgrade-link">Upgrade &mdash; INR 199/mo</a>`;
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
+
+      const addBtn = document.getElementById('btn-add-task');
+      const addLabel = document.getElementById('btn-add-task-label');
+      if (addBtn) addBtn.disabled = maxed;
+      if (addLabel) addLabel.textContent = maxed ? `Limit (${totalCount}/${FREE_TASK_LIMIT})` : 'Add Task';
+
+      ['task-hard-deadline', 'task-key-priority', 'edit-hard-deadline', 'edit-key-priority'].forEach(elId => {
+        const el = document.getElementById(elId);
+        if (el) {
+          el.disabled = free;
+          if (free) el.checked = false;
+        }
+      });
+    }
 
     const syncStatusEl = document.getElementById('sync-status');
     const syncPillEl = document.getElementById('sync-pill');
@@ -4619,11 +4763,23 @@
           allTasks.push({ id: child.key, ...child.val() });
         });
         tasksLoaded = true;
+        syncPlanGateUi();
         renderBoard();
         if (!isViewOnly) {
           rollOverMissedDeadlines();
-          syncRecurringTasks();
+          if (!isFreePlan()) syncRecurringTasks();
         }
+      });
+
+      userPlanRef.on('value', snap => {
+        const val = snap.val();
+        if (activeWorkspaceId === 'main') {
+          currentPlan = 'pro';
+        } else if (val && (val.tier === 'pro' || val.tier === 'free')) {
+          currentPlan = val.tier;
+          try { sessionStorage.setItem('workpulse_plan', currentPlan); } catch (e) {}
+        }
+        syncPlanGateUi();
       });
 
       recurringRef.on('value', snapshot => {
@@ -5014,6 +5170,10 @@
 
     function signOutToLanding() {
       lockApp();
+      try {
+        sessionStorage.removeItem('workpulse_workspace_id');
+        sessionStorage.removeItem('workpulse_plan');
+      } catch (e) {}
       window.location.href = 'index.html';
     }
 
@@ -5888,6 +6048,14 @@
     // ══════════════════════════════════════
     function addTask() {
       if (isViewOnly) return;
+      if (isFreePlan() && allTasks.length >= FREE_TASK_LIMIT) {
+        const errEl = document.getElementById('create-form-error');
+        if (errEl) {
+          errEl.textContent = `Free plan limit reached (${FREE_TASK_LIMIT}/${FREE_TASK_LIMIT} tasks). Upgrade to Full Access (INR 199/mo) for unlimited tasks.`;
+          errEl.classList.add('visible');
+        }
+        return;
+      }
       const titleEl = document.getElementById('task-title');
       const personEl = document.getElementById('task-person');
       const otherPersonEl = document.getElementById('task-person-other');
@@ -5902,9 +6070,9 @@
       const vpFollowupEl = document.getElementById('task-vp-followup');
       const vpFollowup = Boolean(vpFollowupEl && vpFollowupEl.checked);
       const hardDeadlineEl = document.getElementById('task-hard-deadline');
-      const hardDeadline = Boolean(hardDeadlineEl && hardDeadlineEl.checked);
+      const hardDeadline = !isFreePlan() && Boolean(hardDeadlineEl && hardDeadlineEl.checked);
       const keyPriorityEl = document.getElementById('task-key-priority');
-      const keyPriority = Boolean(keyPriorityEl && keyPriorityEl.checked);
+      const keyPriority = !isFreePlan() && Boolean(keyPriorityEl && keyPriorityEl.checked);
 
       tasksRef.push({
         title,
@@ -6131,8 +6299,8 @@
       v1EditorOpen.delete(id);
       v1Drafts.delete(id);
       db.ref().update({
-        ['deletedTasks/' + archiveKey]: payload,
-        ['tasks/' + id]: null
+        [tasksPathPrefix + 'deletedTasks/' + archiveKey]: payload,
+        [tasksPathPrefix + 'tasks/' + id]: null
       });
     }
 
@@ -6240,8 +6408,8 @@
         followup: document.getElementById('edit-followup').value,
         followupDescription: document.getElementById('edit-followup-desc').value.trim(),
         vpFollowup: document.getElementById('edit-vp-followup').checked,
-        hardDeadline: document.getElementById('edit-hard-deadline').checked,
-        keyPriority: document.getElementById('edit-key-priority').checked,
+        hardDeadline: !isFreePlan() && document.getElementById('edit-hard-deadline').checked,
+        keyPriority: !isFreePlan() && document.getElementById('edit-key-priority').checked,
         status: nextStatus,
         pendingFeedback: isPendingChecked
       };
@@ -6309,6 +6477,10 @@
 
     function openRecurringModal() {
       if (isViewOnly) return;
+      if (isFreePlan()) {
+        guardProNav(null, 'Recurring Schedules');
+        return;
+      }
       renderRecurringList();
       updateRecurringFormFields();
       document.getElementById('recurring-modal').classList.remove('hidden');
