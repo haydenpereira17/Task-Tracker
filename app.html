@@ -1362,6 +1362,150 @@
       flex-direction: column;
     }
 
+    /* ── View Mode Toggle & Compact List View ── */
+    .filter-right-tools {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .view-switch-wrap {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(6, 24, 38, 0.72);
+      border: 1px solid var(--nx-border);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .view-switch-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--nx-muted);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s var(--ease);
+    }
+
+    .view-switch-btn:hover { color: #ffffff; }
+    .view-switch-btn.is-active {
+      background: rgba(4, 113, 166, 0.42);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(4, 113, 166, 0.25);
+    }
+
+    .list-view-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .list-group-card {
+      background: rgba(7, 38, 58, 0.38);
+      border: 1px solid var(--nx-border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .list-group-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 16px;
+      background: rgba(6, 24, 38, 0.55);
+      border-bottom: 1px solid var(--nx-border);
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .list-group-count {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(137, 170, 230, 0.14);
+      border: 1px solid rgba(137, 170, 230, 0.28);
+      color: var(--pace-periwinkle);
+    }
+
+    .list-table-scroll {
+      overflow-x: auto;
+    }
+
+    .list-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+
+    .list-table th {
+      text-align: left;
+      padding: 8px 12px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--nx-muted);
+      border-bottom: 1px solid rgba(137, 170, 230, 0.14);
+      white-space: nowrap;
+    }
+
+    .list-table td {
+      padding: 9px 12px;
+      border-bottom: 1px solid rgba(137, 170, 230, 0.1);
+      vertical-align: middle;
+      color: var(--pace-dim-on-dark);
+    }
+
+    .list-table tr:last-child td { border-bottom: none; }
+    .list-table tr:hover td { background: rgba(4, 113, 166, 0.1); }
+
+    .list-task-title {
+      font-weight: 600;
+      color: #ffffff;
+      cursor: pointer;
+    }
+
+    .list-task-title:hover { color: #7dd3fc; }
+
+    .list-stage-select {
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(137, 170, 230, 0.28);
+      background: rgba(6, 24, 38, 0.82);
+      color: #ffffff;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .list-action-btn {
+      padding: 4px 9px;
+      border-radius: 6px;
+      border: 1px solid rgba(137, 170, 230, 0.28);
+      background: rgba(7, 38, 58, 0.65);
+      color: var(--pace-dim-on-dark);
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .list-action-btn:hover {
+      border-color: var(--pace-periwinkle);
+      color: #ffffff;
+    }
+
     @media (max-width: 640px) {
       .header-inner {
         padding: 12px 14px;
@@ -4235,8 +4379,28 @@
         </button>
       </div>
 
-      <div class="filter-search-box">
-        <input type="text" id="filter-search" class="nx-input" placeholder="Search tasks or owners…" oninput="scheduleBoardRender()" />
+      <div class="filter-right-tools">
+        <div class="view-switch-wrap" role="group" aria-label="View Mode">
+          <button type="button" id="view-btn-board" class="view-switch-btn is-active" onclick="setViewMode('board')" title="4-Column Kanban Board">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="4" height="15" rx="1"/></svg>
+            <span>Board</span>
+          </button>
+          <button type="button" id="view-btn-list" class="view-switch-btn" onclick="setViewMode('list')" title="Compact Table / List View">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            <span>List</span>
+          </button>
+        </div>
+
+        <select id="list-groupby" class="hidden" onchange="setListGroupBy(this.value)" title="Group compact table by" aria-label="Group list view by" style="padding:7px 10px;border-radius:8px;border:1px solid var(--nx-border);background:rgba(6,24,38,0.75);color:#fff;font-size:0.78rem;font-weight:600;">
+          <option value="owner">Group: Owner</option>
+          <option value="date">Group: Due Date</option>
+          <option value="priority">Group: KP / VP</option>
+          <option value="status">Group: Stage</option>
+        </select>
+
+        <div class="filter-search-box">
+          <input type="text" id="filter-search" class="nx-input" placeholder="Search tasks or owners…" oninput="scheduleBoardRender()" />
+        </div>
       </div>
     </section>
 
@@ -4244,7 +4408,7 @@
     <section class="open-people-strip" id="open-people-strip" aria-label="Open Tasks by Owner"></section>
 
     <!-- Kanban Columns -->
-    <section class="board-grid" aria-label="Task Board">
+    <section class="board-grid" id="board-grid" aria-label="Task Board">
       <!-- Column: To Do -->
       <div class="column col-todo">
         <div class="column-header">
@@ -4293,6 +4457,9 @@
         <div class="task-list" id="col-done"></div>
       </div>
     </section>
+
+    <!-- Compact Table / List View -->
+    <section id="list-view-container" class="list-view-wrap hidden" aria-label="Compact Task List View"></section>
 
     <footer class="app-footer">
       <span class="app-footer-love">Made With Meow Energy</span>
@@ -7065,6 +7232,169 @@
     let filterVpOnly = false;
     let filterHdOnly = false;
     let filterKpOnly = false;
+    let viewMode = 'board';
+    let listGroupBy = 'owner';
+    try {
+      const savedMode = localStorage.getItem('workpulse_view_mode');
+      if (savedMode === 'board' || savedMode === 'list') viewMode = savedMode;
+      const savedGroup = localStorage.getItem('workpulse_list_groupby');
+      if (['owner', 'date', 'priority', 'status'].includes(savedGroup)) listGroupBy = savedGroup;
+    } catch (e) {}
+
+    function syncViewSwitchUi() {
+      const bBtn = document.getElementById('view-btn-board');
+      const lBtn = document.getElementById('view-btn-list');
+      const gSel = document.getElementById('list-groupby');
+      if (bBtn) bBtn.classList.toggle('is-active', viewMode === 'board');
+      if (lBtn) lBtn.classList.toggle('is-active', viewMode === 'list');
+      if (gSel) {
+        gSel.classList.toggle('hidden', viewMode !== 'list');
+        gSel.value = listGroupBy;
+      }
+    }
+
+    function setViewMode(mode) {
+      viewMode = (mode === 'list') ? 'list' : 'board';
+      try { localStorage.setItem('workpulse_view_mode', viewMode); } catch (e) {}
+      syncViewSwitchUi();
+      renderBoard();
+    }
+
+    function setListGroupBy(groupKey) {
+      listGroupBy = ['owner', 'date', 'priority', 'status'].includes(groupKey) ? groupKey : 'owner';
+      try { localStorage.setItem('workpulse_list_groupby', listGroupBy); } catch (e) {}
+      renderBoard();
+    }
+
+    function renderListView(filtered) {
+      const container = document.getElementById('list-view-container');
+      if (!container) return;
+
+      if (!filtered || filtered.length === 0) {
+        container.innerHTML = '<div class="list-group-card"><div class="empty-state" style="padding:36px 20px;">No tasks match your current filters.</div></div>';
+        return;
+      }
+
+      const todayIso = getTodayIsoCached();
+      const buckets = new Map();
+      const addToBucket = (key, t) => {
+        if (!buckets.has(key)) buckets.set(key, []);
+        buckets.get(key).push(t);
+      };
+
+      if (listGroupBy === 'status') {
+        ['In Progress', 'To Do', 'On Hold', 'Completed'].forEach(k => buckets.set(k, []));
+        filtered.forEach(t => {
+          const label = t.status === 'inprogress' ? 'In Progress'
+            : (t.status === 'onhold' ? 'On Hold' : (t.status === 'done' ? 'Completed' : 'To Do'));
+          addToBucket(label, t);
+        });
+      } else if (listGroupBy === 'date') {
+        ['Overdue', 'Due Today', 'Upcoming', 'No Due Date', 'Completed'].forEach(k => buckets.set(k, []));
+        filtered.forEach(t => {
+          if (t.status === 'done') addToBucket('Completed', t);
+          else if (!t.date) addToBucket('No Due Date', t);
+          else if (isOverdue(t.date, t.status)) addToBucket('Overdue', t);
+          else if (t.date === todayIso) addToBucket('Due Today', t);
+          else addToBucket('Upcoming', t);
+        });
+      } else if (listGroupBy === 'priority') {
+        ['KP (Key Priorities)', 'VP Follow-up', 'Hard Deadline (HD)', 'Standard'].forEach(k => buckets.set(k, []));
+        filtered.forEach(t => {
+          if (t.keyPriority) addToBucket('KP (Key Priorities)', t);
+          else if (t.vpFollowup) addToBucket('VP Follow-up', t);
+          else if (t.hardDeadline) addToBucket('Hard Deadline (HD)', t);
+          else addToBucket('Standard', t);
+        });
+      } else {
+        const owners = Array.from(new Set(filtered.map(t => (t.person || '').trim() || 'Unassigned')))
+          .sort((a, b) => (a === 'Unassigned' ? 1 : (b === 'Unassigned' ? -1 : a.localeCompare(b))));
+        owners.forEach(o => buckets.set(o, []));
+        filtered.forEach(t => {
+          addToBucket((t.person || '').trim() || 'Unassigned', t);
+        });
+      }
+
+      const cardsHtml = [];
+      buckets.forEach((list, groupTitle) => {
+        if (list.length === 0) return;
+        const rowsHtml = list.map(t => {
+          const isDone = (t.status === 'done');
+          const isOnHold = (t.status === 'onhold');
+          const overdue = isOverdue(t.date, t.status);
+          const pendingFb = isTaskPendingFeedback(t);
+          const subtasks = getTaskSubtasks(t);
+          const subDone = subtasks.filter(s => s.done).length;
+          const ownersText = getTaskAssignees(t).join(', ') || 'Unassigned';
+
+          const flagsHtml = [
+            t.keyPriority ? '<span class="kp-corner-pill">KP</span>' : '',
+            t.vpFollowup ? '<span class="vp-corner-dot" title="VP" style="display:inline-block;vertical-align:middle;"></span>' : '',
+            t.hardDeadline ? '<span class="hd-corner-pill">HD</span>' : '',
+            pendingFb ? `<span class="nx-badge badge-v1-pending">${escapeHtml(getNextVersionLabel(t))}</span>` : ''
+          ].filter(Boolean).join(' ');
+
+          const dueCell = isDone
+            ? `<span style="color:var(--nx-emerald);">&check; Done</span>`
+            : isOnHold
+              ? `<span style="color:#fbbf24;">&#9208; On Hold</span>`
+              : (t.date
+                  ? `<span style="${overdue ? 'color:#ff94a1;font-weight:700;' : ''}">${overdue ? 'Overdue · ' : ''}${formatShortDate(t.date)}</span>`
+                  : `<span style="opacity:0.55;">&mdash;</span>`);
+
+          return `
+            <tr>
+              <td>
+                <span class="list-task-title" onclick="${isViewOnly ? '' : `openEditModal('${t.id}')`}">${escapeHtml(t.title)}</span>
+                ${subtasks.length > 0 ? `<span class="nx-badge badge-subtasks ${subDone === subtasks.length ? 'is-complete' : ''}" style="margin-left:6px;">&#9745; ${subDone}/${subtasks.length}</span>` : ''}
+              </td>
+              <td>${escapeHtml(ownersText)}</td>
+              <td>
+                <select class="list-stage-select" ${isViewOnly ? 'disabled' : `onchange="moveTask('${t.id}', this.value)"`}>
+                  <option value="todo" ${t.status === 'todo' ? 'selected' : ''}>To Do</option>
+                  <option value="inprogress" ${t.status === 'inprogress' ? 'selected' : ''}>In Progress</option>
+                  <option value="onhold" ${t.status === 'onhold' ? 'selected' : ''}>On Hold</option>
+                  <option value="done" ${t.status === 'done' ? 'selected' : ''}>Completed</option>
+                </select>
+              </td>
+              <td style="white-space:nowrap;">${dueCell}</td>
+              <td>${flagsHtml || '<span style="opacity:0.4;">&mdash;</span>'}</td>
+              <td style="white-space:nowrap;">${t.followup ? formatShortDate(t.followup) : '<span style="opacity:0.4;">&mdash;</span>'}</td>
+              <td style="text-align:right;white-space:nowrap;">
+                ${isViewOnly ? '' : `<button type="button" class="list-action-btn" onclick="openEditModal('${t.id}')">Edit</button>`}
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        cardsHtml.push(`
+          <div class="list-group-card">
+            <div class="list-group-head">
+              <span>${escapeHtml(groupTitle)}</span>
+              <span class="list-group-count">${list.length}</span>
+            </div>
+            <div class="list-table-scroll">
+              <table class="list-table">
+                <thead>
+                  <tr>
+                    <th>Task</th>
+                    <th>Owner(s)</th>
+                    <th>Stage</th>
+                    <th>Due</th>
+                    <th>Flags</th>
+                    <th>Follow-up</th>
+                    <th style="text-align:right;">Action</th>
+                  </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+              </table>
+            </div>
+          </div>
+        `);
+      });
+
+      container.innerHTML = cardsHtml.join('');
+    }
 
     function syncVpFilterUi(vpCount = null) {
       const btn = document.getElementById('filter-vp-btn');
@@ -7168,6 +7498,20 @@
         if (!b.date) return -1;
         return parseLocalDate(a.date) - parseLocalDate(b.date);
       });
+
+      syncViewSwitchUi();
+      const boardGridEl = document.getElementById('board-grid');
+      const listViewEl = document.getElementById('list-view-container');
+      if (viewMode === 'list') {
+        if (boardGridEl) boardGridEl.classList.add('hidden');
+        if (listViewEl) {
+          listViewEl.classList.remove('hidden');
+          renderListView(filtered);
+        }
+      } else {
+        if (boardGridEl) boardGridEl.classList.remove('hidden');
+        if (listViewEl) listViewEl.classList.add('hidden');
+      }
 
       const groups = { todo: [], inprogress: [], onhold: [], done: [] };
       filtered.forEach(t => {
