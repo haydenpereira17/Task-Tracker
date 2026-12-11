@@ -419,7 +419,7 @@
     <div class="nav-inner">
       <a href="index.html" class="nav-brand">
         <span class="brand-name">Work Pulse</span>
-        <span class="brand-ver">v1.56.0</span>
+        <span class="brand-ver">v1.57.0</span>
       </a>
 
       <nav class="nav-links" aria-label="Changelog Navigation">
@@ -475,8 +475,19 @@
   <script>
     const RELEASES = [
       {
-        version: 'v1.56.0',
+        version: 'v1.57.0',
         latest: true,
+        date: 'Dec 11, 2026',
+        title: 'Compact List View, Pricing Plans & Free/Pro Gates',
+        summary: 'Added a grouped Compact List / Table View for live review calls alongside View Pricing and Firebase Free vs. Pro tier enforcement.',
+        items: [
+          { cat: 'new', label: 'New', text: 'Added a Board / List view switcher on app.html with dense tables grouped by Owner, Due Date, KP / VP Priority, or Stage.' },
+          { cat: 'new', label: 'New', text: 'Launched View Pricing (pricing.html) featuring Free (up to 15 tasks) and Full Access (INR 199/mo with customizable features after review).' },
+          { cat: 'security', label: 'Access', text: 'Tracked free vs. pro workspace plans in Firebase (userPlans), enforcing the 15-task Free limit and gating KP, HD, Recurring Schedules, Analytics, and 3D Mini Office for Free accounts.' }
+        ]
+      },
+      {
+        version: 'v1.56.0',
         date: 'Dec 09, 2026',
         title: 'Updates Page, Checklist Editing & Security Hardening',
         summary: 'Public changelog & version history, inline checklist editing, cross-page On Hold/KP parity, and removal of plaintext admin passcode literals.',
